@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <!-- Email templates recovered from the old app; read at runtime. -->
+    <Content Include="Fonts\**\*.*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Templates\**\*.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

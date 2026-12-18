@@ -212,6 +212,20 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
         _ => v.ToString() ?? "",
     };
 
+    /// <summary>Bengali fallback font: notes in the old data contain Bangla text.</summary>
+    public const string BengaliFont = "Noto Sans Bengali";
+
+    public static void RegisterFonts(string baseDir)
+    {
+        var dir = Path.Combine(baseDir, "Fonts");
+        if (!Directory.Exists(dir)) return;
+        foreach (var f in Directory.GetFiles(dir, "*.ttf"))
+        {
+            using var s = File.OpenRead(f);
+            QuestPDF.Drawing.FontManager.RegisterFont(s);
+        }
+    }
+
     public static byte[] ToPdf(ReportDocument r)
     {
         var printed = DateTime.Now.ToString("dd-MMM-yyyy hh:mm tt");
@@ -219,7 +233,7 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
         {
             page.Size(r.Landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
             page.Margin(24);
-            page.DefaultTextStyle(x => x.FontSize(8.5f));
+            page.DefaultTextStyle(x => x.FontSize(8.5f).FontFamily(Fonts.Lato, BengaliFont));
             page.Header().Column(col =>
             {
                 if (r.Subtitle != null) col.Item().AlignCenter().Text(r.Subtitle).FontSize(12).SemiBold();

@@ -8,6 +8,7 @@ using RdrsClients.Web.Data;
 using RdrsClients.Web.Services;
 
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+ReportService.RegisterFonts(AppContext.BaseDirectory);
 
 var builder = WebApplication.CreateBuilder(args);
 

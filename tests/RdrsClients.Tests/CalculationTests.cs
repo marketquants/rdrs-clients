@@ -123,4 +123,18 @@ public class CalculationTests
         var modern = new Microsoft.AspNetCore.Identity.PasswordHasher<AppUser>();
         Assert.Equal(Microsoft.AspNetCore.Identity.PasswordVerificationResult.SuccessRehashNeeded, modern.VerifyHashedPassword(new AppUser(), v2, "secret"));
     }
+
+    [Fact]
+    public void Pdf_report_renders_bangla_text_from_old_notes()
+    {
+        // Old deduction notes mix English and Bangla; the Monthly Tax PDF crashed without a Bengali font.
+        QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+        ReportService.RegisterFonts(AppContext.BaseDirectory);
+        var doc = new ReportDocument { Title = "Monthly Tax Report" };
+        var section = new ReportSection { Columns = [new("Bill"), new("Note", 3)] };
+        section.Rows.Add(["RDRS/GH/1", "Fo-200446 ( এই বিল তিনটার ভ্যাট & ঠ্যাক্স কাটা হয়েছে )"]);
+        doc.Sections.Add(section);
+        var pdf = ReportService.ToPdf(doc);
+        Assert.True(pdf.Length > 1000);
+    }
 }
