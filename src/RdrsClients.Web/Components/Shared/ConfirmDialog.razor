@@ -1,0 +1,23 @@
+<MudDialog>
+    <DialogContent>
+        <MudText>@Message</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton Color="@Color" Variant="Variant.Filled" OnClick="() => Dialog.Close(DialogResult.Ok(true))">@OkText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public string Message { get; set; } = "";
+    [Parameter] public string OkText { get; set; } = "OK";
+    [Parameter] public Color Color { get; set; } = Color.Primary;
+
+    public static async Task<bool> AskAsync(IDialogService dialogs, string title, string message, string okText = "OK", Color color = Color.Primary)
+    {
+        var p = new DialogParameters<ConfirmDialog> { { x => x.Message, message }, { x => x.OkText, okText }, { x => x.Color, color } };
+        var r = await (await dialogs.ShowAsync<ConfirmDialog>(title, p)).Result;
+        return r is { Canceled: false };
+    }
+}

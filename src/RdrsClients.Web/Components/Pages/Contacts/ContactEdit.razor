@@ -1,0 +1,108 @@
+@page "/contacts/new"
+@page "/contacts/{Id:int}"
+@inject ContactService Contacts
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>Contact - RDRS Clients</PageTitle>
+
+@if (_c is null) { <MudProgressLinear Indeterminate="true" /> return; }
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
+    <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" Href="contacts" />
+    <MudText Typo="Typo.h5">@(_c.Id == 0 ? "New Contact" : _c.Name)</MudText>
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" OnClick="() => SaveAsync(false)">Save</MudButton>
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="() => SaveAsync(true)">Save and Close</MudButton>
+    @if (_c.Id != 0)
+    {
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Href="@($"credit/new?contactId={_c.Id}")">New Credit Info</MudButton>
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Print" OnClick="PrintLetterAsync">Contact letter</MudButton>
+        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="DeleteAsync" />
+    }
+</MudStack>
+
+@if (_errors.Count > 0)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3">@foreach (var e in _errors) { <div>@e</div> }</MudAlert>
+}
+
+<MudPaper Class="pa-4 mb-3" Elevation="1">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="2">
+            <MudSelect T="ContactTitle?" @bind-Value="_c.Title" Label="Title" Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelectItem T="ContactTitle?" Value="ContactTitle.Mr">Mr.</MudSelectItem>
+                <MudSelectItem T="ContactTitle?" Value="ContactTitle.Ms">Ms.</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="5"><MudTextField @bind-Value="_c.Name" Label="Name *" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" sm="5"><MudTextField @bind-Value="_c.Designation" Label="Designation" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_c.CompanyName" Label="Company Name *" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" sm="3"><MudTextField @bind-Value="_c.Phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" sm="3"><MudTextField @bind-Value="_c.Email" Label="Email (separate several with ;)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12"><MudTextField @bind-Value="_c.Address" Label="Address" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" sm="4"><MudTextField @bind-Value="_c.CommunicationReason" Label="Communication Reason" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" sm="4"><MudTextField @bind-Value="_c.ResponsiblePerson" Label="Responsible Person" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" sm="4"><MudTextField @bind-Value="_c.OtherInfo" Label="Other Info" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12"><MudTextField @bind-Value="_c.Instruction" Label="Instruction" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+    </MudGrid>
+</MudPaper>
+
+@if (_c.Id != 0)
+{
+    <MudPaper Class="pa-4" Elevation="1">
+        <MudText Typo="Typo.h6" Class="mb-2">Credit Infos (@_c.CreditInfos.Count)</MudText>
+        <MudTable Items="_c.CreditInfos.OrderByDescending(x => x.Id)" Dense="true" Hover="true" OnRowClick="@((TableRowClickEventArgs<CreditInfo> e) => Nav.NavigateTo($"credit/{e.Item!.Id}"))" RowStyle="cursor:pointer">
+            <HeaderContent><MudTh>Bill Summary No.</MudTh><MudTh>Submitted</MudTh><MudTh Class="num">Grand Total</MudTh><MudTh>Status</MudTh><MudTh Class="num">Paid</MudTh><MudTh>Bill Numbers</MudTh></HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.BillSummaryNumber</MudTd>
+                <MudTd>@context.BillSubmissionDate?.ToString("dd-MMM-yyyy")</MudTd>
+                <MudTd Class="num">@Money.Fmt(context.GrandTotal)</MudTd>
+                <MudTd>@(context.IsPaid ? "Paid" : "Unpaid")</MudTd>
+                <MudTd Class="num">@Money.Fmt(context.PaidAmount)</MudTd>
+                <MudTd>@context.BillNumbers</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    private Contact? _c;
+    private List<string> _errors = new();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _c = Id is { } id ? await Contacts.GetAsync(id) : new Contact { Title = ContactTitle.Mr };
+        if (_c is null) Nav.NavigateTo("contacts");
+    }
+
+    private async Task SaveAsync(bool close)
+    {
+        _errors = ContactService.Validate(_c!);
+        if (_errors.Count > 0) return;
+        try
+        {
+            var saved = await Contacts.SaveAsync(_c!);
+            Snackbar.Add("Contact saved.", Severity.Success);
+            if (close) Nav.NavigateTo("contacts");
+            else if (Id != saved.Id) Nav.NavigateTo($"contacts/{saved.Id}", replace: true);
+            else await OnParametersSetAsync();
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            _errors = ["Someone else changed this contact after you opened it. Reload the page and enter your changes again."];
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!await ConfirmDialog.AskAsync(Dialogs, "Delete contact", $"Delete {_c!.Name}?", "Delete", Color.Error)) return;
+        if (await Contacts.DeleteAsync(_c.Id)) Nav.NavigateTo("contacts");
+        else Snackbar.Add("This contact has Credit Infos, so it cannot be deleted.", Severity.Warning);
+    }
+
+    private async Task PrintLetterAsync() => await JS.InvokeVoidAsync("rdrsOpen", $"files/contact/{_c!.Id}/letter.pdf");
+}

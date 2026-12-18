@@ -1,0 +1,45 @@
+@page "/contacts"
+@inject ContactService Contacts
+@inject NavigationManager Nav
+
+<PageTitle>Contacts - RDRS Clients</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+    <MudText Typo="Typo.h5">Contacts</MudText>
+    <MudChip T="string" Size="Size.Small">@(_items?.Count ?? 0) items</MudChip>
+    <MudSpacer />
+    <MudButton Href="contacts/new" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Contact</MudButton>
+</MudStack>
+
+<MudDataGrid T="Contact" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
+             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterRow" RowsPerPage="50"
+             RowClick="@(e => Nav.NavigateTo($"contacts/{e.Item.Id}"))" RowStyle="cursor:pointer">
+    <ToolBarContent>
+        <MudTextField @bind-Value="_search" Placeholder="Search name, company, phone, email" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
+    </ToolBarContent>
+    <Columns>
+        <PropertyColumn Property="x => x.Name" />
+        <PropertyColumn Property="x => x.CompanyName" Title="Company Name" />
+        <PropertyColumn Property="x => x.Designation" />
+        <PropertyColumn Property="x => x.Phone" />
+        <PropertyColumn Property="x => x.Email" />
+        <PropertyColumn Property="x => x.CommunicationReason" Title="Communication Reason" />
+        <PropertyColumn Property="x => x.ResponsiblePerson" Title="Responsible Person" />
+    </Columns>
+    <PagerContent><MudDataGridPager T="Contact" PageSizeOptions="new[] { 25, 50, 100, 500 }" /></PagerContent>
+</MudDataGrid>
+
+@code {
+    private List<Contact>? _items;
+    private string? _search;
+
+    protected override async Task OnInitializedAsync() => _items = await Contacts.ListAsync();
+
+    private bool QuickFilter(Contact c)
+    {
+        if (string.IsNullOrWhiteSpace(_search)) return true;
+        var s = _search.Trim();
+        return new[] { c.Name, c.CompanyName, c.Phone, c.Email, c.Designation }.Any(v => v?.Contains(s, StringComparison.OrdinalIgnoreCase) == true);
+    }
+}

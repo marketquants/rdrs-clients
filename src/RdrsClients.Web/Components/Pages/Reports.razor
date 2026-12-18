@@ -1,0 +1,56 @@
+@page "/reports"
+@inject CreditInfoService Credits
+@inject IJSRuntime JS
+
+<PageTitle>Reports - RDRS Clients</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-3">Reports</MudText>
+
+<MudPaper Class="pa-4" Elevation="1" Style="max-width:900px">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6">
+            <MudSelect T="string" @bind-Value="_month" Label="Return month" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       HelperText="Months that have challans with a return month set">
+                @foreach (var m in _months) { <MudSelectItem Value="m">@m</MudSelectItem> }
+            </MudSelect>
+        </MudItem>
+    </MudGrid>
+
+    <MudSimpleTable Class="mt-4" Dense="true" Elevation="0">
+        <tbody>
+            @foreach (var k in Enum.GetValues<ReportKind>())
+            {
+                <tr>
+                    <td><b>@ReportService.Title(k)</b><br /><MudText Typo="Typo.caption">@Describe(k)</MudText></td>
+                    <td style="width:220px;text-align:right">
+                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="_month is null" OnClick="@(() => OpenAsync(k, "pdf"))">PDF</MudButton>
+                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.TableChart" Disabled="_month is null" OnClick="@(() => OpenAsync(k, "xlsx"))">Excel</MudButton>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </MudSimpleTable>
+    <MudText Typo="Typo.caption" Class="mt-2 d-block">The contact letter is printed from a contact's page. Lists have their own Export button.</MudText>
+</MudPaper>
+
+@code {
+    private List<string> _months = new();
+    private string? _month;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _months = await Credits.ReturnMonthsAsync();
+        _month = _months.FirstOrDefault();
+    }
+
+    private static string Describe(ReportKind k) => k switch
+    {
+        ReportKind.VatSales => "Bills with a VAT challan for the month: deducted amounts and VAT, grouped by settle date.",
+        ReportKind.ReceivedVatChallans => "VAT documents received in the month: Mushak 6.6, Coupon, Treasury Challan, Treasury Challan with Attachments.",
+        ReportKind.MonthlyTax => "TAX challans and certificates received for the month, with totals.",
+        _ => "",
+    };
+
+    private async Task OpenAsync(ReportKind k, string format) =>
+        await JS.InvokeVoidAsync("rdrsOpen", $"files/report/{k}.{format}?month={Uri.EscapeDataString(_month!)}");
+}

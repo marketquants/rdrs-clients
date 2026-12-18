@@ -1,0 +1,23 @@
+<MudNavMenu Dense="true">
+    <MudNavGroup Title="Credit Info" Icon="@Icons.Material.Filled.ReceiptLong" Expanded="true">
+        <MudNavLink Href="credit/new" Match="NavLinkMatch.All">New Credit Info</MudNavLink>
+        <MudNavLink Href="credit" Match="NavLinkMatch.All">All Credit Info List</MudNavLink>
+        <MudNavLink Href="credit/unpaid" Match="NavLinkMatch.All">Unpaid</MudNavLink>
+        <MudNavLink Href="credit/paid" Match="NavLinkMatch.All">Paid Listing</MudNavLink>
+        <MudNavLink Href="emails" Match="NavLinkMatch.All">Email Notification</MudNavLink>
+    </MudNavGroup>
+    <MudNavGroup Title="Contacts" Icon="@Icons.Material.Filled.Contacts" Expanded="true">
+        <MudNavLink Href="contacts" Match="NavLinkMatch.All">Contacts</MudNavLink>
+        <MudNavLink Href="contacts/new" Match="NavLinkMatch.All">New Contact</MudNavLink>
+    </MudNavGroup>
+    <MudNavGroup Title="VAT & TAX" Icon="@Icons.Material.Filled.AccountBalance" Expanded="true">
+        <MudNavLink Href="credit/vat-live" Match="NavLinkMatch.All">VAT Live</MudNavLink>
+        <MudNavLink Href="credit/tax-live" Match="NavLinkMatch.All">TAX Live</MudNavLink>
+        <MudNavLink Href="credit/vat-settle" Match="NavLinkMatch.All">VAT Settle</MudNavLink>
+        <MudNavLink Href="credit/tax-settle" Match="NavLinkMatch.All">TAX Settle</MudNavLink>
+    </MudNavGroup>
+    <MudNavLink Href="reports" Icon="@Icons.Material.Filled.Assessment" Match="NavLinkMatch.All">Reports</MudNavLink>
+    <AuthorizeView Roles="@UserService.AdminRole">
+        <MudNavLink Href="admin/users" Icon="@Icons.Material.Filled.Security" Match="NavLinkMatch.All">Security</MudNavLink>
+    </AuthorizeView>
+</MudNavMenu>

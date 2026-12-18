@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reminder</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            background-color: #f9f9f9;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            padding-bottom: 20px;
+        }
+        .content {
+            line-height: 1.6;
+        }
+        .content p {
+            margin: 10px 0;
+        }
+        .footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #555;
+        }
+        .details-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        .details-table th, .details-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+        .details-table th {
+            background-color: #f2f2f2;
+            text-align: left;
+        }
+        .details-table td:first-child {
+            text-align: left;
+        }
+        .bank-details, .payment-options {
+            margin: 20px 0;
+        }
+        .bank-details p, .payment-options p {
+            margin: 5px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!--<div class="header">
+            <h2>Friendly Reminder: Outstanding Balance for your stay/event at RDRS Guesthouse</h2>
+        </div> -->
+        <div class="content">
+            <p>Dear {{Salutation}},</p>
+            <p>I hope this message finds you well.</p>
+            <p>We are writing to remind you of the outstanding balance on your recent stay/event at RDRS Guesthouse Rangpur. The details are as below:</p>
+            <table class="details-table">
+{{Rows}}
+        </table>
+            <p>If you have already paid off this invoice/bill, please send us the payment details/advice, so that we can update the outstanding balance and send you an acknowledgement.</p>
+            <p>For your convenience, you can settle the balance through any of the following methods, please send us the payment advice/notification after settling the balance.</p>
+            <div class="bank-details">
+                <p><strong>Bank Transfer:</strong> Use the following details for bank transfers:</p>
+                <p><strong>Account Name</strong>: RDRS GUESTHOUSE</p>
+                <p><strong>Account Number</strong>: 1621200002540</p>
+                <p><strong>Bank Name</strong>: Dutch-Bangla Bank Limited</p>
+				<p><strong>Branch</strong>: Rangpur Branch
+                <p><strong>Bank Address</strong>: Azhar Plaza (1st Floor), Nababgonj, Dewanbari Road, Rangpur.</p>
+                <p><strong>Routing Number</strong>: 090851456</p>
+                <p><strong>SWIFT Code (if applicable)</strong>: DBBLBDDH</p>
+            </div>
+            <div class="payment-options">
+                <p><strong>Credit/Debit Card</strong>: Card payment can be made from the reception of RDRS Guesthouse.</p>
+                <p><strong>Bkash/Nagad</strong>: 01713-200185 (Payment)</p>
+            </div>
+            <p>We appreciate your prompt attention to this matter. Should you have any questions or need assistance, please do not hesitate to contact us directly at <a href="mailto:{{ContactEmail}}">{{ContactEmail}}</a> or 01713-200185, 01730-328018.</p>
+            <p>Thank you for your cooperation, and we hope to welcome you back soon to RDRS Guesthouse in the future.</p>
+            <p>Warm regards,</p>
+            <p>RDRS Guesthouse Team</p>
+        </div>
+        <div class="footer">
+            <p>&copy; {{Year}} RDRS Guesthouse. All rights reserved.</p>
+        </div>
+    </div>
+</body>
+</html>

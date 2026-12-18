@@ -1,0 +1,29 @@
+@page "/account/login"
+@layout EmptyLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+<PageTitle>Log in - RDRS Clients</PageTitle>
+
+<div class="login-wrap">
+    <form class="login-card" method="post" action="account/login">
+        <AntiforgeryToken />
+        <h1>RDRS Clients</h1>
+        <p class="sub">RDRS Guesthouse, Rangpur</p>
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+        <label for="userName">User name</label>
+        <input id="userName" name="userName" autocomplete="username" required autofocus />
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <button type="submit">Log in</button>
+        @if (!string.IsNullOrEmpty(Error))
+        {
+            <div class="error">@Error</div>
+        }
+    </form>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+}
