@@ -1,0 +1,10 @@
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+publish/
+TestResults/
+appsettings.Production.json
+appsettings.*.local.json
+*.bak
