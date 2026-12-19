@@ -8,14 +8,14 @@
     <MudText Typo="Typo.h5">Contacts</MudText>
     <MudChip T="string" Size="Size.Small">@(_items?.Count ?? 0) items</MudChip>
     <MudSpacer />
-    <MudButton Href="contacts/new" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Contact</MudButton>
+    <MudButton Href="contacts/new" StartIcon="@Icons.Material.Outlined.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Contact</MudButton>
 </MudStack>
 
 <MudDataGrid ShowColumnOptions="false" T="Contact" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
              Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" RowsPerPage="50"
              RowClick="@(e => Nav.NavigateTo($"contacts/{e.Item.Id}"))" RowStyle="cursor:pointer">
     <ToolBarContent>
-        <MudTextField @bind-Value="_search" Placeholder="Search name, company, phone, email" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+        <MudTextField @bind-Value="_search" Placeholder="Search name, company, phone, email" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
                       Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
     </ToolBarContent>
     <Columns>

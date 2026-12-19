@@ -49,8 +49,8 @@
                 <MudItem xs="12" sm="4">
                     <MudNumericField T="double?" Value="_s.DeductedTaxAmount" ValueChanged="v => { _s.DeductedTaxAmount = v; Recalc(); }" Label="Deducted TAX amount" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
-                <MudItem xs="12" sm="8" Class="d-flex align-center gap-2">
-                    <MudText Typo="Typo.caption">Quick fill:</MudText>
+                <MudItem xs="12" sm="8" Class="d-flex align-center flex-wrap gap-1">
+                    <MudText Typo="Typo.caption" Class="nowrap mr-1">Quick fill</MudText>
                     @foreach (var pct in new[] { 2.0, 3.0, 5.0, 7.5, 10.0 })
                     {
                         <MudChip T="string" Size="Size.Small" OnClick="() => { _s.DeductedTaxAmount = CreditInfoService.SuggestTax(Credit, pct); Recalc(); }">@pct% = @Money.Fmt(CreditInfoService.SuggestTax(Credit, pct))</MudChip>
@@ -90,7 +90,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Success" OnClick="Ok">Settle</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Ok">Settle</MudButton>
     </DialogActions>
 </MudDialog>
 

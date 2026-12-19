@@ -1,28 +1,38 @@
 @inherits LayoutComponentBase
+@inject IHttpContextAccessor HttpAccessor
+@inject IJSRuntime JS
 
-<MudThemeProvider Theme="_theme" />
+<MudThemeProvider @ref="_provider" Theme="AppTheme.Theme" IsDarkMode="_dark" />
 <MudPopoverProvider />
 <MudDialogProvider CloseOnEscapeKey="true" />
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar Elevation="1" Dense="true">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="() => _drawer = !_drawer" />
-        <MudText Typo="Typo.h6" Class="ml-2">RDRS Clients</MudText>
+    <MudAppBar Elevation="0" Class="app-bar">
+        <MudIconButton Icon="@Icons.Material.Outlined.ViewSidebar" Color="Color.Inherit" Size="Size.Small" Edge="Edge.Start"
+                       OnClick="() => _drawer = !_drawer" aria-label="Toggle menu" />
+        <a href="credit" class="brand">
+            <span class="brand-mark">R</span>
+            <span class="brand-text">RDRS Clients</span>
+        </a>
         <MudSpacer />
+        <MudTooltip Text="@(_dark ? "Light theme" : "Dark theme")">
+            <MudIconButton Icon="@(_dark ? Icons.Material.Outlined.LightMode : Icons.Material.Outlined.DarkMode)" Color="Color.Inherit"
+                           Size="Size.Small" OnClick="ToggleThemeAsync" aria-label="Toggle theme" Class="mr-1" />
+        </MudTooltip>
         <AuthorizeView>
-            <MudText Typo="Typo.body2" Class="mr-3">@context.User.Identity?.Name</MudText>
+            <span class="user-pill"><span class="avatar">@Initial(context.User.Identity?.Name)</span>@context.User.Identity?.Name</span>
         </AuthorizeView>
-        <form method="post" action="account/logout">
+        <form method="post" action="account/logout" class="ml-2">
             <AntiforgeryToken />
-            <MudButton ButtonType="ButtonType.Submit" Color="Color.Inherit" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Logout">Log off</MudButton>
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Logout">Log off</MudButton>
         </form>
     </MudAppBar>
-    <MudDrawer @bind-Open="_drawer" ClipMode="DrawerClipMode.Always" Elevation="1" Variant="DrawerVariant.Responsive">
+    <MudDrawer @bind-Open="_drawer" ClipMode="DrawerClipMode.Always" Elevation="0" Variant="DrawerVariant.Responsive" Class="app-drawer">
         <NavMenu />
     </MudDrawer>
     <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-4">
+        <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="py-6 px-6">
             @Body
         </MudContainer>
     </MudMainContent>
@@ -35,10 +45,42 @@
 </div>
 
 @code {
+    private MudThemeProvider _provider = default!;
     private bool _drawer = true;
-    private readonly MudTheme _theme = new()
+    private bool _dark;
+
+    // Read the saved theme from the cookie while prerendering and carry it into the interactive circuit,
+    // so a dark-theme user never sees a light flash.
+    [PersistentState] public string? SavedTheme { get; set; }
+
+    protected override void OnInitialized()
     {
-        PaletteLight = new PaletteLight { Primary = "#1e5aa8", AppbarBackground = "#1e5aa8" },
-        LayoutProperties = new LayoutProperties { DrawerWidthLeft = "240px" },
-    };
+        SavedTheme ??= HttpAccessor.HttpContext?.Request.Cookies[AppTheme.CookieName] ?? "";
+        _dark = SavedTheme == "dark";
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // First visit: follow the operating system's light/dark setting.
+        if (firstRender && string.IsNullOrEmpty(SavedTheme))
+        {
+            var systemDark = await _provider.GetSystemDarkModeAsync();
+            SavedTheme = systemDark ? "dark" : "light";
+            await JS.InvokeVoidAsync("rdrsSetTheme", SavedTheme);
+            if (systemDark != _dark)
+            {
+                _dark = systemDark;
+                StateHasChanged();
+            }
+        }
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        _dark = !_dark;
+        SavedTheme = _dark ? "dark" : "light";
+        await JS.InvokeVoidAsync("rdrsSetTheme", SavedTheme);
+    }
+
+    private static string Initial(string? name) => string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
 }

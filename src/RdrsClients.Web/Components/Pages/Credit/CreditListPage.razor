@@ -13,15 +13,15 @@
     <MudText Typo="Typo.h5">@CreditInfoService.Title(_list)</MudText>
     <MudChip T="string" Size="Size.Small">@(_items?.Count ?? 0) items</MudChip>
     <MudSpacer />
-    <MudButton Href="credit/new" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Credit Info</MudButton>
-    <MudButton OnClick="LoadAsync" StartIcon="@Icons.Material.Filled.Refresh" Size="Size.Small">Refresh</MudButton>
+    <MudButton Href="credit/new" StartIcon="@Icons.Material.Outlined.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Credit Info</MudButton>
+    <MudButton OnClick="LoadAsync" StartIcon="@Icons.Material.Outlined.Refresh" Size="Size.Small">Refresh</MudButton>
     @if (_reminder is { } t)
     {
-        <MudButton OnClick="() => SendReminderAsync(t)" Disabled="@(_selected.Count == 0 || _sending)" StartIcon="@Icons.Material.Filled.Email" Size="Size.Small">
+        <MudButton OnClick="() => SendReminderAsync(t)" Disabled="@(_selected.Count == 0 || _sending)" StartIcon="@Icons.Material.Outlined.Email" Size="Size.Small">
             Send Reminder Email @(_selected.Count > 0 ? $"({_selected.Count})" : "")
         </MudButton>
     }
-    <MudMenu Label="Export to" StartIcon="@Icons.Material.Filled.Download" Size="Size.Small" Dense="true">
+    <MudMenu Label="Export to" StartIcon="@Icons.Material.Outlined.Download" Size="Size.Small" Dense="true">
         <MudMenuItem OnClick="@(() => OpenAsync("xlsx"))">Excel</MudMenuItem>
         <MudMenuItem OnClick="@(() => OpenAsync("pdf"))">PDF</MudMenuItem>
     </MudMenu>
@@ -33,7 +33,7 @@
              RowsPerPage="50" RowClick="@(e => Nav.NavigateTo($"credit/{e.Item.Id}"))" RowStyle="cursor:pointer">
     <ToolBarContent>
         <MudTextField @bind-Value="_search" Placeholder="Search bill no., contact, company, phone, bill numbers" Adornment="Adornment.Start"
-                      AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
+                      AdornmentIcon="@Icons.Material.Outlined.Search" Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
     </ToolBarContent>
     <Columns>
         <SelectColumn T="CreditInfo" />

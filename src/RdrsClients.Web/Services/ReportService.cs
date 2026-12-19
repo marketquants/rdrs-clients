@@ -222,7 +222,7 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
         foreach (var f in Directory.GetFiles(dir, "*.ttf"))
         {
             using var s = File.OpenRead(f);
-            QuestPDF.Drawing.FontManager.RegisterFont(s);
+            QuestPDF.Drawing.FontManager.RegisterFontFromStream(s);
         }
     }
 
@@ -233,7 +233,7 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
         {
             page.Size(r.Landscape ? PageSizes.A4.Landscape() : PageSizes.A4);
             page.Margin(24);
-            page.DefaultTextStyle(x => x.FontSize(8.5f).FontFamily(Fonts.Lato, BengaliFont));
+            page.DefaultTextStyle(x => x.FontSize(8.5f).FontFamily("Lato", BengaliFont));
             page.Header().Column(col =>
             {
                 if (r.Subtitle != null) col.Item().AlignCenter().Text(r.Subtitle).FontSize(12).SemiBold();

@@ -8,18 +8,20 @@
 <div class="login-wrap">
     <form class="login-card" method="post" action="account/login">
         <AntiforgeryToken />
-        <h1>RDRS Clients</h1>
-        <p class="sub">RDRS Guesthouse, Rangpur</p>
+        <div class="login-mark">R</div>
+        <h1>Welcome back</h1>
+        <p class="sub">Sign in to RDRS Clients, RDRS Guesthouse Rangpur.</p>
         <input type="hidden" name="returnUrl" value="@ReturnUrl" />
         <label for="userName">User name</label>
         <input id="userName" name="userName" autocomplete="username" required autofocus />
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required />
-        <button type="submit">Log in</button>
+        <button type="submit">Sign in</button>
         @if (!string.IsNullOrEmpty(Error))
         {
             <div class="error">@Error</div>
         }
+        <div class="foot">Forgot your password? Ask an administrator to reset it.</div>
     </form>
 </div>
 

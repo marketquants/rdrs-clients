@@ -17,26 +17,26 @@
 }
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
-    <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" OnClick="Back" />
+    <MudIconButton Icon="@Icons.Material.Outlined.ArrowBack" Size="Size.Small" OnClick="Back" />
     <MudText Typo="Typo.h5">Credit Info@(string.IsNullOrEmpty(_c.ContactName) ? "" : " - " + _c.ContactName)</MudText>
     @if (_c.Id != 0)
     {
         <MudChip T="string" Size="Size.Small" Color="@(_c.IsPaid ? Color.Success : Color.Warning)">@(_c.IsPaid ? "Paid" : "Unpaid")</MudChip>
     }
     <MudSpacer />
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" OnClick="() => SaveAsync(false)" Disabled="_busy">Save</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Save" OnClick="() => SaveAsync(false)" Disabled="_busy">Save</MudButton>
     <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="() => SaveAsync(true)" Disabled="_busy">Save and Close</MudButton>
-    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Check" OnClick="ValidateAsync">Validate</MudButton>
+    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Check" OnClick="ValidateAsync">Validate</MudButton>
     @if (_c.Id != 0)
     {
-        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Payments" Color="Color.Success" OnClick="SettleAsync" Disabled="_busy">Settle with Deduction</MudButton>
-        <MudMenu Label="Email" StartIcon="@Icons.Material.Filled.Email" Size="Size.Small" Dense="true">
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Payments" Variant="Variant.Outlined" OnClick="SettleAsync" Disabled="_busy">Settle with Deduction</MudButton>
+        <MudMenu Label="Email" StartIcon="@Icons.Material.Outlined.Email" Size="Size.Small" Dense="true">
             <MudMenuItem OnClick="() => SendAsync(EmailTemplate.OutstandingReminder)">Outstanding balance reminder</MudMenuItem>
             <MudMenuItem Disabled="@(!_c.IsPaid)" OnClick="() => SendAsync(EmailTemplate.VatDocumentsReminder)">VAT documents reminder</MudMenuItem>
             <MudMenuItem Disabled="@(!_c.IsPaid)" OnClick="() => SendAsync(EmailTemplate.TaxDocumentsReminder)">TAX documents reminder</MudMenuItem>
             <MudMenuItem Disabled="@(!_c.IsPaid)" OnClick="() => SendAsync(EmailTemplate.PaymentConfirmation)">Payment confirmation</MudMenuItem>
         </MudMenu>
-        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="DeleteAsync" title="Delete" />
+        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" OnClick="DeleteAsync" title="Delete" />
     }
 </MudStack>
 
@@ -149,8 +149,8 @@
     <MudTabs Elevation="1" Rounded="true" TabPanelsClass="pa-3">
         <MudTabPanel Text="@($"Challans ({_c.Challans.Count})")">
             <MudStack Row="true" Class="mb-2">
-                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditChallanAsync(CreditInfoService.NewChallan(_c, SettlementType.Vat))">Add VAT Challan</MudButton>
-                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => EditChallanAsync(CreditInfoService.NewChallan(_c, SettlementType.Tax))">Add TAX Challan</MudButton>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => EditChallanAsync(CreditInfoService.NewChallan(_c, SettlementType.Vat))">Add VAT Challan</MudButton>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => EditChallanAsync(CreditInfoService.NewChallan(_c, SettlementType.Tax))">Add TAX Challan</MudButton>
             </MudStack>
             <MudTable Items="_c.Challans.OrderByDescending(x => x.ChallanReceiveDate)" Dense="true" Hover="true" OnRowClick="@((TableRowClickEventArgs<ChallanInfo> e) => EditChallanAsync(e.Item!))" RowStyle="cursor:pointer">
                 <HeaderContent>
@@ -166,7 +166,7 @@
                     <MudTd Class="num">@Money.Fmt(context.Amount)</MudTd>
                     <MudTd Class="num">@Money.Fmt(context.DeductedVat)</MudTd>
                     <MudTd>@context.ReturnToBeSubmittedMonth</MudTd>
-                    <MudTd><MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => DeleteChallanAsync(context)" /></MudTd>
+                    <MudTd><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => DeleteChallanAsync(context)" /></MudTd>
                 </RowTemplate>
                 <NoRecordsContent><MudText Typo="Typo.body2">No challans yet.</MudText></NoRecordsContent>
             </MudTable>

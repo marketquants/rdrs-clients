@@ -11,16 +11,16 @@
 @if (_c is null) { <MudProgressLinear Indeterminate="true" /> return; }
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
-    <MudIconButton Icon="@Icons.Material.Filled.ArrowBack" Size="Size.Small" Href="contacts" />
+    <MudIconButton Icon="@Icons.Material.Outlined.ArrowBack" Size="Size.Small" Href="contacts" />
     <MudText Typo="Typo.h5">@(_c.Id == 0 ? "New Contact" : _c.Name)</MudText>
     <MudSpacer />
-    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Save" OnClick="() => SaveAsync(false)">Save</MudButton>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Save" OnClick="() => SaveAsync(false)">Save</MudButton>
     <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="() => SaveAsync(true)">Save and Close</MudButton>
     @if (_c.Id != 0)
     {
-        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" Href="@($"credit/new?contactId={_c.Id}")">New Credit Info</MudButton>
-        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.Print" OnClick="PrintLetterAsync">Contact letter</MudButton>
-        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" OnClick="DeleteAsync" />
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" Href="@($"credit/new?contactId={_c.Id}")">New Credit Info</MudButton>
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Print" OnClick="PrintLetterAsync">Contact letter</MudButton>
+        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" OnClick="DeleteAsync" />
     }
 </MudStack>
 

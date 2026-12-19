@@ -23,8 +23,8 @@
                 <tr>
                     <td><b>@ReportService.Title(k)</b><br /><MudText Typo="Typo.caption">@Describe(k)</MudText></td>
                     <td style="width:220px;text-align:right">
-                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.PictureAsPdf" Disabled="_month is null" OnClick="@(() => OpenAsync(k, "pdf"))">PDF</MudButton>
-                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Filled.TableChart" Disabled="_month is null" OnClick="@(() => OpenAsync(k, "xlsx"))">Excel</MudButton>
+                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.PictureAsPdf" Disabled="_month is null" OnClick="@(() => OpenAsync(k, "pdf"))">PDF</MudButton>
+                        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.TableChart" Disabled="_month is null" OnClick="@(() => OpenAsync(k, "xlsx"))">Excel</MudButton>
                     </td>
                 </tr>
             }
