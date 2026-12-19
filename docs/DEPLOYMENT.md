@@ -14,7 +14,20 @@ push to main ──► GitHub runner (build + tests + publish) ──► self-ho
 
 The runner on the server only makes **outbound** HTTPS calls to GitHub, so no firewall port has to be opened.
 
-## One-time server setup (about 30 minutes, by Remote Desktop)
+## One-time server setup
+
+**Quick way:** copy `deploy/setup-server.ps1` to the server and run it in an Administrator PowerShell:
+
+```
+Set-ExecutionPolicy -Scope Process Bypass -Force
+.\setup-server.ps1 -RunnerToken <token>      # add -Port 8080 / -HostName ... / -Database ... / -BakFile ... as needed
+```
+
+It does steps 1 to 5 below (IIS + WebSockets, Hosting Bundle with checksum check, database login for the app pool,
+app pool + site + folder permissions, `appsettings.Production.json`) and installs the runner, and is safe to re-run.
+Then set the three GitHub variables it prints (step 6) and deploy (step 7).
+
+**By hand (about 30 minutes, by Remote Desktop):**
 
 ### 1. IIS and .NET
 
