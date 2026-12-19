@@ -16,6 +16,8 @@
     -BakFile D:\RDRSClientsList.bak               restore the database from a backup if it does not exist yet
     -SkipRunner                                   set up IIS and the site only
 
+  The script never restarts IIS, so other sites on a shared server keep running.
+
   The runner registration token comes from GitHub > repo > Settings > Actions > Runners > New self-hosted runner
   (the long value after --token). It is valid for one hour. Without it the script asks for it.
 #>
@@ -89,10 +91,8 @@ if ($haveRuntime -and $haveModule) {
     }
     $p = Start-Process $installer -ArgumentList "/install", "/quiet", "/norestart" -Wait -PassThru
     if ($p.ExitCode -notin 0, 3010) { throw "Hosting Bundle installer failed with exit code $($p.ExitCode)." }
-    Info "Restarting IIS so it picks up the ASP.NET Core Module"
-    net stop was /y | Out-Null
-    net start w3svc | Out-Null
     Ok "Installed."
+    Write-Warning "IIS was NOT restarted (other sites may share this server). If the new site shows a 500.19 or 500.30 error, run 'iisreset' at a quiet time."
 }
 
 # ---------------------------------------------------------------- 3. Database
@@ -157,6 +157,9 @@ if (-not (Test-Path "IIS:\Sites\$SiteName")) {
         $owner = ($clash.ItemXPath -replace ".*name='([^']+)'.*", '$1')
         throw "Port $Port (host '$HostName') is already used by the IIS site '$owner'. Run again with another -Port, or a -HostName, or stop that site first."
     }
+    if ($Port -ne 80 -and (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -ne 4 })) {
+        throw "Port $Port is already used by another program. Run again with another -Port."
+    }
     New-Website -Name $SiteName -PhysicalPath $SitePath -ApplicationPool $SiteName -Port $Port -HostHeader $HostName | Out-Null
     Info "Created site."
 } else {
@@ -176,6 +179,10 @@ Grant $SitePath $poolIdentity "ReadAndExecute"
 Grant (Join-Path $SitePath "logs") $poolIdentity "Modify"
 Grant $SitePath $runnerAccount "Modify"
 Grant $BackupPath $runnerAccount "Modify"
+if ($Port -ne 80 -and -not (Get-NetFirewallRule -DisplayName "RDRS Clients (TCP $Port)" -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName "RDRS Clients (TCP $Port)" -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow | Out-Null
+    Info "Opened port $Port in Windows Firewall."
+}
 Ok "App pool, site and permissions are set."
 
 # ---------------------------------------------------------------- 5. Server-only settings
