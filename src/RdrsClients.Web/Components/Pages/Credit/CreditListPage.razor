@@ -27,10 +27,10 @@
     </MudMenu>
 </MudStack>
 
-<MudDataGrid T="CreditInfo" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true"
+<MudDataGrid ShowColumnOptions="false" T="CreditInfo" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true"
              MultiSelection="true" @bind-SelectedItems="_selected" QuickFilter="QuickFilter"
-             SortMode="SortMode.Multiple" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterRow"
-             RowsPerPage="50" HorizontalScrollbar="true" RowClick="@(e => Nav.NavigateTo($"credit/{e.Item.Id}"))" RowStyle="cursor:pointer">
+             SortMode="SortMode.Multiple" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu"
+             RowsPerPage="50" RowClick="@(e => Nav.NavigateTo($"credit/{e.Item.Id}"))" RowStyle="cursor:pointer">
     <ToolBarContent>
         <MudTextField @bind-Value="_search" Placeholder="Search bill no., contact, company, phone, bill numbers" Adornment="Adornment.Start"
                       AdornmentIcon="@Icons.Material.Filled.Search" Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
@@ -43,15 +43,17 @@
         @if (_list is CreditList.All or CreditList.Unpaid)
         {
             <PropertyColumn Property="x => x.PhoneNumber" Title="Phone Number" />
-            <PropertyColumn Property="x => x.BillSubmissionDate" Title="Bill Submission Date" Format="dd-MMM-yyyy" />
+            <PropertyColumn Property="x => x.BillSubmissionDate" Title="Bill Submission Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
             <PropertyColumn Property="x => x.TotalAmount" Title="Total Amount" Format="#,##0.00" CellClass="num" />
             <PropertyColumn Property="x => x.TotalVAT" Title="Total VAT" Format="#,##0.00" CellClass="num" />
         }
         else
         {
-            <PropertyColumn Property="x => x.SettleDate" Title="Settle Date" Format="dd-MMM-yyyy" />
-            <PropertyColumn Property="x => x.PaymentDate" Title="Payment Date" Format="dd-MMM-yyyy" />
-            <PropertyColumn Property="x => x.PaymentType" Title="Payment Type" />
+            <PropertyColumn Property="x => x.SettleDate" Title="Settle Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
+            <PropertyColumn Property="x => x.PaymentDate" Title="Payment Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
+            <PropertyColumn Property="x => x.PaymentType" Title="Payment Type">
+                <CellTemplate>@(context.Item.PaymentType is { } pt ? EnumText.Of(pt) : "")</CellTemplate>
+            </PropertyColumn>
         }
         <PropertyColumn Property="x => x.GrandTotal" Title="Grand Total" Format="#,##0.00" CellClass="num" />
         @if (_list is not (CreditList.All or CreditList.Unpaid))
@@ -87,10 +89,10 @@
         }
         @if (_list is not (CreditList.VatSettle or CreditList.TaxSettle or CreditList.Paid))
         {
-            <PropertyColumn Property="x => x.LastReminderSent" Title="Last Reminder Sent" Format="dd-MMM-yyyy" />
+            <PropertyColumn Property="x => x.LastReminderSent" Title="Last Reminder Sent" Format="dd-MMM-yyyy" CellClass="nowrap" />
         }
-        <PropertyColumn Property="x => x.BillNumbers" Title="Bill Numbers" />
-        <PropertyColumn Property="x => x.NoteCustomer" Title="Note Customer" />
+        <PropertyColumn Property="x => x.BillNumbers" Title="Bill Numbers" CellClass="clip" />
+        <PropertyColumn Property="x => x.NoteCustomer" Title="Note Customer" CellClass="clip" />
     </Columns>
     <PagerContent>
         <MudDataGridPager T="CreditInfo" PageSizeOptions="new[] { 25, 50, 100, 500 }" />

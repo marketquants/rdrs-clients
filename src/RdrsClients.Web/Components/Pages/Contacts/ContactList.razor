@@ -11,8 +11,8 @@
     <MudButton Href="contacts/new" StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Contact</MudButton>
 </MudStack>
 
-<MudDataGrid T="Contact" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
-             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterRow" RowsPerPage="50"
+<MudDataGrid ShowColumnOptions="false" T="Contact" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
+             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" RowsPerPage="50"
              RowClick="@(e => Nav.NavigateTo($"contacts/{e.Item.Id}"))" RowStyle="cursor:pointer">
     <ToolBarContent>
         <MudTextField @bind-Value="_search" Placeholder="Search name, company, phone, email" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"

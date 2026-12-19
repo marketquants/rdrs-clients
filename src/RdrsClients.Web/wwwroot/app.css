@@ -1,5 +1,6 @@
 html, body { font-family: 'Roboto', 'Helvetica', 'Arial', sans-serif; }
-.num { text-align: right; font-variant-numeric: tabular-nums; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
 .mud-table-cell { font-size: 0.85rem; }
 .amount-grid .mud-input-control { margin-top: 0; }
 .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #eef2f7; }
@@ -11,3 +12,10 @@ html, body { font-family: 'Roboto', 'Helvetica', 'Arial', sans-serif; }
 .login-card button { width: 100%; margin-top: 20px; padding: 10px; background: #1e5aa8; color: #fff; border: 0; border-radius: 4px; font-size: 1rem; cursor: pointer; }
 .login-card .error { color: #b3261e; font-size: .9rem; margin-top: 12px; }
 #blazor-error-ui { display: none; }
+/* Keep list views compact like the old XAF grids: wrap long headers, tight cells, icons beside short titles. */
+.mud-table .mud-table-cell { padding: 4px 8px !important; }
+.mud-table .mud-table-head .column-header { flex-wrap: wrap; align-items: center; }
+.mud-table .mud-table-head .sortable-column-header { white-space: normal; line-height: 1.2; }
+.mud-table .mud-table-head .column-options .mud-icon-button { padding: 2px; }
+.mud-table .mud-table-cell.clip { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mud-table .mud-table-container { overflow-x: auto; }

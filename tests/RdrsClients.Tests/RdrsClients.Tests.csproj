@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\src\RdrsClients.Web\RdrsClients.Web.csproj" />
   </ItemGroup>
 

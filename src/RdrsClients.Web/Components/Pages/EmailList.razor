@@ -8,8 +8,8 @@
 
 <MudText Typo="Typo.h5" Class="mb-2">Email Notification</MudText>
 
-<MudDataGrid T="EmailNotification" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
-             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterRow" RowsPerPage="50" RowClick="@(e => ShowAsync(e.Item))" RowStyle="cursor:pointer">
+<MudDataGrid ShowColumnOptions="false" T="EmailNotification" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
+             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" RowsPerPage="50" RowClick="@(e => ShowAsync(e.Item))" RowStyle="cursor:pointer">
     <ToolBarContent>
         <MudTextField @bind-Value="_search" Placeholder="Search bill no., subject, recipient" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                       Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
