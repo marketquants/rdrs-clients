@@ -1,0 +1,25 @@
+<MudDialog>
+    <DialogContent>
+        <MudText Class="mb-2">@Results.Count(r => r.Ok) sent, @Results.Count(r => !r.Ok) not sent.</MudText>
+        <MudSimpleTable Dense="true" Striped="true">
+            <thead><tr><th>Bill</th><th>Result</th></tr></thead>
+            <tbody>
+                @foreach (var r in Results)
+                {
+                    <tr>
+                        <td>@(r.BillNumber ?? $"#{r.CreditInfoId}")</td>
+                        <td><MudText Typo="Typo.body2" Color="@(r.Ok ? Color.Success : Color.Error)">@r.Message</MudText></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="() => Dialog.Close()">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public List<EmailResult> Results { get; set; } = new();
+}

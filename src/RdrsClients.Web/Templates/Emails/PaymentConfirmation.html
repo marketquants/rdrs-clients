@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reminder</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        background-color: #f9f9f9;
+      }
+      .container {
+        width: 100%;
+        max-width: 600px;
+        margin: 0 auto;
+      }
+      .header {
+        text-align: center;
+        padding-bottom: 20px;
+      }
+      .content {
+        line-height: 1.6;
+      }
+      .content p {
+        margin: 10px 0;
+      }
+      .footer {
+        margin-top: 20px;
+        text-align: center;
+        font-size: 0.9em;
+        color: #555;
+      }
+      .details-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+      }
+      .details-table th,
+      .details-table td {
+        border: 1px solid #ddd;
+        padding: 8px;
+      }
+      .details-table th {
+        background-color: #f2f2f2;
+        text-align: left;
+      }
+      .details-table td:first-child {
+        text-align: left;
+      }
+      .bank-details,
+      .payment-options {
+        margin: 20px 0;
+      }
+      .bank-details p,
+      .payment-options p {
+        margin: 5px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!--<div class="header">
+            <h2>Friendly Reminder: Outstanding Balance for your stay/event at RDRS Guesthouse</h2>
+        </div> -->
+      <div class="content">
+        <p>Dear {{Salutation}},</p>
+        <p>We hope this message finds you well.</p>
+        <p>
+          We are pleased to inform you that we have received your payment from
+          your organization and the details are below:
+        </p>
+        <table class="details-table">
+{{Rows}}
+        </table>
+        <p>
+          If you have deducted VAT or TAX please send us the
+          chalan/Coupon/Mushak6.6/certificate/ other relevant documents at your
+          earliest convenience.
+        </p>
+        <p>
+          Thank you for choosing to stay with us. We hope you enjoyed your time
+          at our guesthouse and had a pleasant experience. If there is anything
+          else we can assist you with or if you have any feedback about your
+          stay, please do not hesitate to reach out.
+        </p>
+
+        <p>
+          We look forward to welcoming you back to RDRS Guesthouse in the near
+          future.
+        </p>
+        <p>Warm regards,</p>
+        <p>RDRS Guesthouse Team</p>
+      </div>
+      <div class="footer">
+        <p>&copy; {{Year}} RDRS Guesthouse. All rights reserved.</p>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,172 @@
+@page "/credit"
+@page "/credit/{Slug}"
+@inject CreditInfoService Credits
+@inject EmailService Email
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>@CreditInfoService.Title(_list) - RDRS Clients</PageTitle>
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2" Wrap="Wrap.Wrap">
+    <MudText Typo="Typo.h5">@CreditInfoService.Title(_list)</MudText>
+    <MudChip T="string" Size="Size.Small">@(_items?.Count ?? 0) items</MudChip>
+    <MudSpacer />
+    <MudButton Href="credit/new" StartIcon="@Icons.Material.Outlined.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Credit Info</MudButton>
+    <MudButton OnClick="LoadAsync" StartIcon="@Icons.Material.Outlined.Refresh" Size="Size.Small">Refresh</MudButton>
+    @if (_reminder is { } t)
+    {
+        <MudButton OnClick="() => SendReminderAsync(t)" Disabled="@(_selected.Count == 0 || _sending)" StartIcon="@Icons.Material.Outlined.Email" Size="Size.Small">
+            Send Reminder Email @(_selected.Count > 0 ? $"({_selected.Count})" : "")
+        </MudButton>
+    }
+    <MudMenu Label="Export to" StartIcon="@Icons.Material.Outlined.Download" Size="Size.Small" Dense="true">
+        <MudMenuItem OnClick="@(() => OpenAsync("xlsx"))">Excel</MudMenuItem>
+        <MudMenuItem OnClick="@(() => OpenAsync("pdf"))">PDF</MudMenuItem>
+    </MudMenu>
+</MudStack>
+
+<MudDataGrid ShowColumnOptions="false" T="CreditInfo" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true"
+             MultiSelection="true" @bind-SelectedItems="_selected" QuickFilter="QuickFilter"
+             SortMode="SortMode.Multiple" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu"
+             RowsPerPage="50" RowClick="@(e => Nav.NavigateTo($"credit/{e.Item.Id}"))" RowStyle="cursor:pointer">
+    <ToolBarContent>
+        <MudTextField @bind-Value="_search" Placeholder="Search bill no., contact, company, phone, bill numbers" Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Outlined.Search" Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
+    </ToolBarContent>
+    <Columns>
+        <SelectColumn T="CreditInfo" />
+        <PropertyColumn Property="x => x.BillSummaryNumber" Title="Bill Summary Number" />
+        <PropertyColumn Property="x => x.ContactName" Title="Contact Person" />
+        <PropertyColumn Property="x => x.CompanyName" Title="Company Name" />
+        @if (_list is CreditList.All or CreditList.Unpaid)
+        {
+            <PropertyColumn Property="x => x.PhoneNumber" Title="Phone Number" />
+            <PropertyColumn Property="x => x.BillSubmissionDate" Title="Bill Submission Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
+            <PropertyColumn Property="x => x.TotalAmount" Title="Total Amount" Format="#,##0.00" CellClass="num" />
+            <PropertyColumn Property="x => x.TotalVAT" Title="Total VAT" Format="#,##0.00" CellClass="num" />
+        }
+        else
+        {
+            <PropertyColumn Property="x => x.SettleDate" Title="Settle Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
+            <PropertyColumn Property="x => x.PaymentDate" Title="Payment Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
+            <PropertyColumn Property="x => x.PaymentType" Title="Payment Type">
+                <CellTemplate>@(context.Item.PaymentType is { } pt ? EnumText.Of(pt) : "")</CellTemplate>
+            </PropertyColumn>
+        }
+        <PropertyColumn Property="x => x.GrandTotal" Title="Grand Total" Format="#,##0.00" CellClass="num" />
+        @if (_list is not (CreditList.All or CreditList.Unpaid))
+        {
+            <PropertyColumn Property="x => x.PaidAmount" Title="Paid Amount" Format="#,##0.00" CellClass="num" />
+        }
+        @if (_list is CreditList.VatLive or CreditList.VatSettle or CreditList.Paid)
+        {
+            <PropertyColumn Property="x => x.TotalDeductedVATAmount" Title="Deducted VAT" Format="#,##0.00" CellClass="num" />
+        }
+        @if (_list is CreditList.TaxLive or CreditList.TaxSettle or CreditList.Paid)
+        {
+            <PropertyColumn Property="x => x.EffectiveDeductedTax" Title="Deducted TAX" Format="#,##0.00" CellClass="num" />
+        }
+        @if (_list is CreditList.All)
+        {
+            <TemplateColumn T="CreditInfo" Title="Status" Sortable="false" Filterable="false">
+                <CellTemplate>
+                    @if (context.Item.IsPaid)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">Paid</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Text">Unpaid</MudChip>
+                    }
+                </CellTemplate>
+            </TemplateColumn>
+        }
+        @if (_list is CreditList.Paid)
+        {
+            <PropertyColumn Property="x => x.PaymentConfirmationSent" Title="Confirmation Sent" />
+        }
+        @if (_list is not (CreditList.VatSettle or CreditList.TaxSettle or CreditList.Paid))
+        {
+            <PropertyColumn Property="x => x.LastReminderSent" Title="Last Reminder Sent" Format="dd-MMM-yyyy" CellClass="nowrap" />
+        }
+        <PropertyColumn Property="x => x.BillNumbers" Title="Bill Numbers" CellClass="clip" />
+        <PropertyColumn Property="x => x.NoteCustomer" Title="Note Customer" CellClass="clip" />
+    </Columns>
+    <PagerContent>
+        <MudDataGridPager T="CreditInfo" PageSizeOptions="new[] { 25, 50, 100, 500 }" />
+    </PagerContent>
+</MudDataGrid>
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+
+    private CreditList _list;
+    private List<CreditInfo>? _items;
+    private HashSet<CreditInfo> _selected = new();
+    private string? _search;
+    private bool _sending;
+    private EmailTemplate? _reminder => EmailService.ReminderFor(_list);
+
+    public static CreditList? FromSlug(string? slug) => slug switch
+    {
+        null or "" => CreditList.All,
+        "unpaid" => CreditList.Unpaid,
+        "paid" => CreditList.Paid,
+        "vat-live" => CreditList.VatLive,
+        "tax-live" => CreditList.TaxLive,
+        "vat-settle" => CreditList.VatSettle,
+        "tax-settle" => CreditList.TaxSettle,
+        _ => null,
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (FromSlug(Slug) is not { } list)
+        {
+            // "/credit/new" and "/credit/123" are handled by the edit page.
+            return;
+        }
+        _list = list;
+        _selected = new();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _items = null;
+        _items = await Credits.ListAsync(_list);
+        _selected = new();
+    }
+
+    private bool QuickFilter(CreditInfo c)
+    {
+        if (string.IsNullOrWhiteSpace(_search)) return true;
+        var s = _search.Trim();
+        return Has(c.BillSummaryNumber, s) || Has(c.ContactName, s) || Has(c.CompanyName, s) || Has(c.PhoneNumber, s)
+               || Has(c.BillNumbers, s) || Has(c.NoteCustomer, s);
+        static bool Has(string? v, string s) => v?.Contains(s, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private async Task SendReminderAsync(EmailTemplate t)
+    {
+        if (!await ConfirmDialog.AskAsync(Dialogs, "Send Reminder Email", $"Send the \"{EmailService.Label(t)}\" to {_selected.Count} selected client(s)?", "Send"))
+            return;
+        _sending = true;
+        try
+        {
+            var results = await Email.SendAsync(t, _selected.Select(s => s.Id));
+            await Dialogs.ShowAsync<EmailResultsDialog>("Email results", new DialogParameters<EmailResultsDialog> { { x => x.Results, results } });
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("Sending failed: " + ex.Message, Severity.Error);
+        }
+        finally { _sending = false; }
+    }
+
+    private async Task OpenAsync(string format) =>
+        await JS.InvokeVoidAsync("rdrsOpen", $"files/list/{_list}.{format}");
+}

@@ -1,0 +1,68 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --no-build -c Release --verbosity normal
+
+      - name: Publish
+        run: dotnet publish src/RdrsClients.Web/RdrsClients.Web.csproj --no-build -c Release -o publish
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: rdrs-clients-web
+          path: |
+            publish
+            deploy/deploy.ps1
+          retention-days: 30
+
+  deploy:
+    # Runs on the client's Windows Server through a self-hosted runner (outbound HTTPS only).
+    # See docs/DEPLOYMENT.md for the one-time setup.
+    needs: build
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: [self-hosted, windows, rdrs-iis]
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: rdrs-clients-web
+          path: artifact
+
+      - name: Deploy to IIS
+        shell: powershell
+        run: >
+          & "$env:GITHUB_WORKSPACE\artifact\deploy\deploy.ps1"
+          -Source "$env:GITHUB_WORKSPACE\artifact\publish"
+          -SitePath "${{ vars.DEPLOY_SITE_PATH || 'C:\inetpub\rdrs-clients' }}"
+          -HealthUrl "${{ vars.DEPLOY_HEALTH_URL || 'http://localhost:8090/health' }}"
+          -BackupRoot "${{ vars.DEPLOY_BACKUP_PATH || 'C:\inetpub\rdrs-clients-backups' }}"

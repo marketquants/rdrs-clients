@@ -1,0 +1,132 @@
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-3">
+            @Credit.BillSummaryNumber · @Credit.CompanyName · Total (excl. VAT) <b>@Money.Fmt(Credit.TotalAmount)</b> · Grand total <b>@Money.Fmt(Credit.GrandTotal)</b>
+        </MudText>
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="_s.PaymentDate" Label="Payment Date *" DateFormat="dd-MMM-yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="PaymentType" @bind-Value="_s.PaymentType" Label="Payment Type *" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var t in Enum.GetValues<PaymentType>().Where(t => t != PaymentType.None))
+                    {
+                        <MudSelectItem Value="t">@EnumText.Of(t)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            <MudItem xs="12"><MudDivider /></MudItem>
+            <MudItem xs="12">
+                <MudSwitch T="bool" Value="_s.VatDeduction" ValueChanged="v => { _s.VatDeduction = v; Recalc(); }" Color="Color.Primary" Label="Client deducted VAT at source" />
+            </MudItem>
+            @if (_s.VatDeduction)
+            {
+                <MudItem xs="12" sm="4">
+                    <MudSwitch T="bool" Value="_s.AccommodationDiscrepant" ValueChanged="v => { _s.AccommodationDiscrepant = v; Recalc(); }" Label="Accommodation base differs" Size="Size.Small" />
+                    <MudNumericField T="double?" Value="_s.DeductedAccommodationAmount" ValueChanged="v => { _s.DeductedAccommodationAmount = v; Recalc(); }"
+                                     Label="Accommodation + venue base" Format="N2" HideSpinButtons="true" ReadOnly="!_s.AccommodationDiscrepant" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="2">
+                    <MudNumericField T="double?" Value="_s.DeductedAccommodationVATPercent" ValueChanged="v => { _s.DeductedAccommodationVATPercent = v; Recalc(); }" Label="VAT %" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-7" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudSwitch T="bool" Value="_s.FoodDiscrepant" ValueChanged="v => { _s.FoodDiscrepant = v; Recalc(); }" Label="Food base differs" Size="Size.Small" />
+                    <MudNumericField T="double?" Value="_s.DeductedFoodAmount" ValueChanged="v => { _s.DeductedFoodAmount = v; Recalc(); }"
+                                     Label="Food base" Format="N2" HideSpinButtons="true" ReadOnly="!_s.FoodDiscrepant" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="2">
+                    <MudNumericField T="double?" Value="_s.DeductedFoodVATPercent" ValueChanged="v => { _s.DeductedFoodVATPercent = v; Recalc(); }" Label="VAT %" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-7" />
+                </MudItem>
+                <MudItem xs="12"><MudText Typo="Typo.body2">Deducted VAT: <b>@Money.Fmt(_preview.TotalDeductedVATAmount)</b></MudText></MudItem>
+            }
+
+            <MudItem xs="12">
+                <MudSwitch T="bool" Value="_s.TaxDeduction" ValueChanged="v => { _s.TaxDeduction = v; Recalc(); }" Color="Color.Primary" Label="Client deducted TAX (AIT) at source" />
+            </MudItem>
+            @if (_s.TaxDeduction)
+            {
+                <MudItem xs="12" sm="4">
+                    <MudNumericField T="double?" Value="_s.DeductedTaxAmount" ValueChanged="v => { _s.DeductedTaxAmount = v; Recalc(); }" Label="Deducted TAX amount" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="8" Class="d-flex align-center flex-wrap gap-1">
+                    <MudText Typo="Typo.caption" Class="nowrap mr-1">Quick fill</MudText>
+                    @foreach (var pct in new[] { 2.0, 3.0, 5.0, 7.5, 10.0 })
+                    {
+                        <MudChip T="string" Size="Size.Small" OnClick="() => { _s.DeductedTaxAmount = CreditInfoService.SuggestTax(Credit, pct); Recalc(); }">@pct% = @Money.Fmt(CreditInfoService.SuggestTax(Credit, pct))</MudChip>
+                    }
+                </MudItem>
+            }
+
+            <MudItem xs="12">
+                <MudSwitch T="bool" Value="_s.OtherDeduction" ValueChanged="v => { _s.OtherDeduction = v; Recalc(); }" Color="Color.Primary" Label="Other deduction" />
+            </MudItem>
+            @if (_s.OtherDeduction)
+            {
+                <MudItem xs="12" sm="4">
+                    <MudNumericField T="double?" Value="_s.OtherDeductionAmount" ValueChanged="v => { _s.OtherDeductionAmount = v; Recalc(); }" Label="Other deduction amount" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+            }
+
+            <MudItem xs="12"><MudDivider /></MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField T="double?" Value="_s.PaidAmount" ValueChanged="v => { _s.PaidAmount = v; _paidTouched = true; }" Label="Paid Amount *" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 HelperText="@($"Expected: {Money.Fmt(_preview.ExpectedPaidAmount)}")" />
+            </MudItem>
+            <MudItem xs="12" sm="6" Class="d-flex align-center">
+                <MudCheckBox T="bool" @bind-Value="_s.SendPaymentConfirmation" Label="Send payment confirmation email" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_s.DeductionNoteCustomer" Label="Deduction note (customer)" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_s.DeductionNoteGH" Label="Deduction note (GH, shown in Monthly Tax Report)" Lines="2" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+        </MudGrid>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Ok">Settle</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public CreditInfo Credit { get; set; } = default!;
+
+    private SettleInput _s = new();
+    private CreditInfo _preview = new();
+    private bool _paidTouched;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        _s = CreditInfoService.SettleDefaults(Credit);
+        _paidTouched = Credit.IsPaid;
+        Recalc();
+    }
+
+    private void Recalc()
+    {
+        _preview = CreditInfoService.Apply(new CreditInfo
+        {
+            AccommodationAmount = Credit.AccommodationAmount, AccommodationVAT = Credit.AccommodationVAT,
+            VenueAndLogisticsAmount = Credit.VenueAndLogisticsAmount, VenueAndLogisticsVAT = Credit.VenueAndLogisticsVAT,
+            FoodAmount = Credit.FoodAmount, FoodVAT = Credit.FoodVAT,
+        }, _s);
+        if (!_s.AccommodationDiscrepant) _s.DeductedAccommodationAmount = _preview.DeductedAccommodationAmount;
+        if (!_s.FoodDiscrepant) _s.DeductedFoodAmount = _preview.DeductedFoodAmount;
+        if (!_paidTouched) _s.PaidAmount = _preview.ExpectedPaidAmount;
+    }
+
+    private void Ok()
+    {
+        if (_s.PaymentDate is null) { _error = "Payment Date is required."; return; }
+        if (_s.PaidAmount is null or < 0) { _error = "Paid Amount is required."; return; }
+        Dialog.Close(DialogResult.Ok(_s));
+    }
+}

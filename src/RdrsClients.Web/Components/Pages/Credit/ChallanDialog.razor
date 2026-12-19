@@ -1,0 +1,120 @@
+<MudDialog>
+    <DialogContent>
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="4">
+                <MudSelect T="SettlementType?" @bind-Value="Challan.SettlementType" Label="Settlement Type *" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem T="SettlementType?" Value="SettlementType.Vat">VAT</MudSelectItem>
+                    <MudSelectItem T="SettlementType?" Value="SettlementType.Tax">TAX</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect T="ChallanType?" @bind-Value="Challan.ChallanType" Label="Challan Type *" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var t in Enum.GetValues<ChallanType>())
+                    {
+                        <MudSelectItem T="ChallanType?" Value="t">@EnumText.Of(t)</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudDatePicker @bind-Date="Challan.ChallanReceiveDate" Label="Challan Receive Date" DateFormat="dd-MMM-yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+
+            <MudItem xs="12" sm="4">
+                <MudNumericField T="double?" @bind-Value="Challan.Amount" Label="Amount" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudNumericField T="double?" @bind-Value="Challan.DeductedVat" Label="@(Challan.SettlementType == SettlementType.Tax ? "Deducted TAX" : "Deducted VAT")" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudAutocomplete T="string" @bind-Value="Challan.ReturnToBeSubmittedMonth" Label="Return Month (e.g. June-2026) *" SearchFunc="SearchMonths"
+                                 CoerceValue="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+
+            <MudItem xs="12" sm="4">
+                <MudTextField @bind-Value="Challan.ChallanNumber" Label="Challan / Coupon No." Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudDatePicker @bind-Date="Challan.ChallanDate" Label="Challan Date" DateFormat="dd-MMM-yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="4"></MudItem>
+
+            @if (Challan.ChallanType is ChallanType.Mushak_6_6 or ChallanType.Certificate)
+            {
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="Challan.CertificateNumber" Label="Certificate No." Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"><MudDatePicker @bind-Date="Challan.CertificateDate" Label="Certificate Date" DateFormat="dd-MMM-yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"></MudItem>
+            }
+            @if (Challan.ChallanType is ChallanType.Mushak_6_6)
+            {
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="Challan.BuyerBIN" Label="Buyer's BIN" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="8"><MudTextField @bind-Value="Challan.BuyerName" Label="Buyer's Name" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12"><MudTextField @bind-Value="Challan.BuyerAddress" Label="Buyer's Address" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            }
+            @if (Challan.ChallanType is ChallanType.TreasuryChallan or ChallanType.TreasuryChallanWithAttachment or ChallanType.Certificate)
+            {
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="Challan.BankName" Label="Bank Name" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="Challan.BranchName" Label="Branch Name" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            }
+            @if (Challan.ChallanType is ChallanType.TreasuryChallanWithAttachment)
+            {
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="Challan.TotalPaidAmount" Label="Total Paid Amount" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"><MudNumericField T="int?" @bind-Value="Challan.PageNumber" Label="Page Number" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="Challan.SerialNumber" Label="Serial Number" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            }
+            @if (Challan.SettlementType == SettlementType.Tax)
+            {
+                <MudItem xs="12" sm="4"><MudNumericField T="double?" @bind-Value="Challan.AmountOfTaxDeduction" Label="Amount of Tax Deduction" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"><MudDatePicker @bind-Date="Challan.DateOfPayment" Label="Date of Payment" DateFormat="dd-MMM-yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"><MudNumericField T="double?" @bind-Value="Challan.TotalAmountInChallan" Label="Total Amount in Challan" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"><MudNumericField T="double?" @bind-Value="Challan.AmountRelationToThisCertificate" Label="Amount Related to this Certificate" Format="N2" HideSpinButtons="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            }
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="Challan.Note" Label="Note" MaxLength="100" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="Challan.Remarks" Label="Remarks" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        </MudGrid>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">Save</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Inject] private CreditInfoService Credits { get; set; } = default!;
+    [Parameter] public ChallanInfo Challan { get; set; } = default!;
+    [Parameter] public CreditInfo Credit { get; set; } = default!;
+
+    private List<string> _months = new();
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Work on a copy so Cancel leaves the list unchanged.
+        Challan = Challan.Copy();
+        var recent = Enumerable.Range(-3, 6).Select(i => DateTime.Today.AddMonths(i).ToString("MMMM-yyyy"));
+        _months = recent.Concat(await Credits.ReturnMonthsAsync()).Distinct().OrderByDescending(CreditInfoService.MonthSortKey).ToList();
+    }
+
+    private Task<IEnumerable<string>> SearchMonths(string? text, CancellationToken ct) =>
+        Task.FromResult(_months.Where(m => string.IsNullOrWhiteSpace(text) || m.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(24));
+
+    private async Task SaveAsync()
+    {
+        if (Challan.SettlementType is null || Challan.ChallanType is null) { _error = "Settlement Type and Challan Type are required."; return; }
+        if (string.IsNullOrWhiteSpace(Challan.ReturnToBeSubmittedMonth)) { _error = "Return Month is required (it decides which monthly report the challan appears in)."; return; }
+        Challan.CreditInfoId = Credit.Id;
+        try
+        {
+            await Credits.SaveChallanAsync(Challan);
+            Dialog.Close(DialogResult.Ok(true));
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            _error = "Someone else changed this challan. Close and open it again.";
+        }
+    }
+}

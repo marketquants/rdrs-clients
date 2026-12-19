@@ -1,0 +1,310 @@
+@page "/credit/new"
+@page "/credit/{Id:int}"
+@using Microsoft.EntityFrameworkCore
+@inject CreditInfoService Credits
+@inject ContactService Contacts
+@inject EmailService Email
+@inject IDialogService Dialogs
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>Credit Info - RDRS Clients</PageTitle>
+
+@if (_c is null)
+{
+    <MudProgressLinear Indeterminate="true" />
+    return;
+}
+
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3" Wrap="Wrap.Wrap">
+    <MudIconButton Icon="@Icons.Material.Outlined.ArrowBack" Size="Size.Small" OnClick="Back" />
+    <MudText Typo="Typo.h5">Credit Info@(string.IsNullOrEmpty(_c.ContactName) ? "" : " - " + _c.ContactName)</MudText>
+    @if (_c.Id != 0)
+    {
+        <MudChip T="string" Size="Size.Small" Color="@(_c.IsPaid ? Color.Success : Color.Warning)">@(_c.IsPaid ? "Paid" : "Unpaid")</MudChip>
+    }
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Outlined.Save" OnClick="() => SaveAsync(false)" Disabled="_busy">Save</MudButton>
+    <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="() => SaveAsync(true)" Disabled="_busy">Save and Close</MudButton>
+    <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Check" OnClick="ValidateAsync">Validate</MudButton>
+    @if (_c.Id != 0)
+    {
+        <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Payments" Variant="Variant.Outlined" OnClick="SettleAsync" Disabled="_busy">Settle with Deduction</MudButton>
+        <MudMenu Label="Email" StartIcon="@Icons.Material.Outlined.Email" Size="Size.Small" Dense="true">
+            <MudMenuItem OnClick="() => SendAsync(EmailTemplate.OutstandingReminder)">Outstanding balance reminder</MudMenuItem>
+            <MudMenuItem Disabled="@(!_c.IsPaid)" OnClick="() => SendAsync(EmailTemplate.VatDocumentsReminder)">VAT documents reminder</MudMenuItem>
+            <MudMenuItem Disabled="@(!_c.IsPaid)" OnClick="() => SendAsync(EmailTemplate.TaxDocumentsReminder)">TAX documents reminder</MudMenuItem>
+            <MudMenuItem Disabled="@(!_c.IsPaid)" OnClick="() => SendAsync(EmailTemplate.PaymentConfirmation)">Payment confirmation</MudMenuItem>
+        </MudMenu>
+        <MudIconButton Icon="@Icons.Material.Outlined.Delete" Color="Color.Error" Size="Size.Small" OnClick="DeleteAsync" title="Delete" />
+    }
+</MudStack>
+
+@if (_errors.Count > 0)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3" ShowCloseIcon="true" CloseIconClicked="() => _errors.Clear()">
+        @foreach (var e in _errors) { <div>@e</div> }
+    </MudAlert>
+}
+
+<MudPaper Class="pa-4 mb-3" Elevation="1">
+    <MudText Typo="Typo.h6" Class="mb-2">Credit Info</MudText>
+    <MudGrid Spacing="2">
+        <MudItem xs="12" md="6">
+            <MudAutocomplete T="Contact" Label="Contact Person *" Value="_c.Contact" ValueChanged="OnContactChanged"
+                             SearchFunc="SearchContacts" ToStringFunc="@(c => c?.DisplayName ?? "")" DebounceInterval="250"
+                             ResetValueOnEmptyText="true" Clearable="true" MaxItems="50" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudStack Row="true" Spacing="2" Class="mt-2">
+                <MudTextField Value="_c.PhoneNumber" Label="Phone Number" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                <MudTextField Value="_c.EmailAddress" Label="Email Address" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudStack>
+            <MudTextField Value="_c.CompanyName" Label="Company Name" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" />
+            <MudDatePicker @bind-Date="_c.EventCheckOutDate" Label="Event/Check Out Date" DateFormat="dd-MMM-yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" />
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudDatePicker @bind-Date="_c.BillSubmissionDate" Label="Bill Submission Date *" DateFormat="dd-MMM-yyyy" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            <MudTextField Value="@(_c.BillSummaryNumber ?? "(issued on first save)")" Label="Bill Summary Number" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" />
+            <MudTextField @bind-Value="_c.BillNumbers" Label="Mushak 6.3 / Bill Numbers *" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2" />
+            @if (_c.Owner?.UserName is { } owner)
+            {
+                <MudText Typo="Typo.caption" Class="mt-1">Created by @owner</MudText>
+            }
+        </MudItem>
+    </MudGrid>
+</MudPaper>
+
+<MudPaper Class="pa-4 mb-3 amount-grid" Elevation="1">
+    <MudText Typo="Typo.h6" Class="mb-2">Amounts</MudText>
+    <MudSimpleTable Dense="true" Elevation="0" Bordered="false">
+        <thead>
+            <tr><th></th><th class="num">Amount</th><th class="num">VAT %</th><th class="num">VAT</th><th class="num">Total</th></tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>Accommodation</td>
+                <td style="width:200px"><MudNumericField T="double?" @bind-Value="_c.AccommodationAmount" Format="N2" HideSpinButtons="true" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></td>
+                <td class="num">@_c.AccommodationVAT%</td>
+                <td class="num">@Money.Fmt(_c.AccommodationVATAmount)</td>
+                <td class="num">@Money.Fmt(_c.AccommodationTotal)</td>
+            </tr>
+            <tr>
+                <td>Venue and Logistics</td>
+                <td><MudNumericField T="double?" @bind-Value="_c.VenueAndLogisticsAmount" Format="N2" HideSpinButtons="true" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></td>
+                <td class="num">@_c.VenueAndLogisticsVAT%</td>
+                <td class="num">@Money.Fmt(_c.VenueAndLogisticsVATAmount)</td>
+                <td class="num">@Money.Fmt(_c.VenueAndLogisticsTotal)</td>
+            </tr>
+            <tr>
+                <td>Food</td>
+                <td><MudNumericField T="double?" @bind-Value="_c.FoodAmount" Format="N2" HideSpinButtons="true" Immediate="true" Variant="Variant.Outlined" Margin="Margin.Dense" /></td>
+                <td class="num">@_c.FoodVAT%</td>
+                <td class="num">@Money.Fmt(_c.FoodVATAmount)</td>
+                <td class="num">@Money.Fmt(_c.FoodTotal)</td>
+            </tr>
+            <tr style="font-weight:600">
+                <td>Total</td>
+                <td class="num">@Money.Fmt(_c.TotalAmount)</td>
+                <td></td>
+                <td class="num">@Money.Fmt(_c.TotalVAT)</td>
+                <td class="num">@Money.Fmt(_c.GrandTotal)</td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+    <MudGrid Spacing="2" Class="mt-2">
+        <MudItem xs="12" md="6"><MudTextField @bind-Value="_c.NoteCustomer" Label="Note Customer (shown in emails)" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12" md="6"><MudTextField @bind-Value="_c.NoteGH" Label="Note GH (internal)" Lines="3" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+    </MudGrid>
+</MudPaper>
+
+@if (_c.Id != 0 && _c.IsPaid)
+{
+    <MudPaper Class="pa-4 mb-3" Elevation="1">
+        <MudStack Row="true" AlignItems="AlignItems.Center">
+            <MudText Typo="Typo.h6">Settlement</MudText>
+            <MudSpacer />
+            <MudButton Size="Size.Small" Color="Color.Error" Variant="Variant.Text" OnClick="UnsettleAsync">Undo settlement</MudButton>
+        </MudStack>
+        <MudSimpleTable Dense="true" Elevation="0">
+            <tbody>
+                <tr><td>Payment date</td><td>@_c.PaymentDate?.ToString("dd-MMM-yyyy")</td><td>Settle date</td><td>@_c.SettleDate?.ToString("dd-MMM-yyyy hh:mm tt")</td></tr>
+                <tr><td>Payment type</td><td>@EnumText.Of(_c.PaymentType!.Value)</td><td>Paid amount</td><td class="num"><b>@Money.Fmt(_c.PaidAmount)</b></td></tr>
+                <tr><td>Deducted VAT @(_c.VatDeductionFlag == true ? "" : "(none)")</td><td class="num">@Money.Fmt(_c.TotalDeductedVATAmount)</td>
+                    <td>Deducted TAX @(_c.TaxDeductionFlag == true ? "" : "(none)")</td><td class="num">@Money.Fmt(_c.EffectiveDeductedTax)</td></tr>
+                <tr><td>Other deduction</td><td class="num">@Money.Fmt(_c.EffectiveOtherDeduction)</td><td>Expected paid</td><td class="num">@Money.Fmt(_c.ExpectedPaidAmount)</td></tr>
+                @if (!string.IsNullOrWhiteSpace(_c.DeductionNoteCustomer) || !string.IsNullOrWhiteSpace(_c.DeductionNoteGH))
+                {
+                    <tr><td>Deduction note (customer)</td><td>@_c.DeductionNoteCustomer</td><td>Deduction note (GH)</td><td>@_c.DeductionNoteGH</td></tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+        @if (Math.Abs((_c.PaidAmount ?? 0) - _c.ExpectedPaidAmount) > 1)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2">Paid amount differs from grand total minus deductions by @Money.Fmt((_c.PaidAmount ?? 0) - _c.ExpectedPaidAmount).</MudAlert>
+        }
+    </MudPaper>
+}
+
+@if (_c.Id != 0)
+{
+    <MudTabs Elevation="1" Rounded="true" TabPanelsClass="pa-3">
+        <MudTabPanel Text="@($"Challans ({_c.Challans.Count})")">
+            <MudStack Row="true" Class="mb-2">
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => EditChallanAsync(CreditInfoService.NewChallan(_c, SettlementType.Vat))">Add VAT Challan</MudButton>
+                <MudButton Size="Size.Small" StartIcon="@Icons.Material.Outlined.Add" OnClick="() => EditChallanAsync(CreditInfoService.NewChallan(_c, SettlementType.Tax))">Add TAX Challan</MudButton>
+            </MudStack>
+            <MudTable Items="_c.Challans.OrderByDescending(x => x.ChallanReceiveDate)" Dense="true" Hover="true" OnRowClick="@((TableRowClickEventArgs<ChallanInfo> e) => EditChallanAsync(e.Item!))" RowStyle="cursor:pointer">
+                <HeaderContent>
+                    <MudTh>Settlement</MudTh><MudTh>Type</MudTh><MudTh>Received</MudTh><MudTh>Challan / Certificate No.</MudTh><MudTh>Date</MudTh>
+                    <MudTh Class="num">Amount</MudTh><MudTh Class="num">Deducted</MudTh><MudTh>Return Month</MudTh><MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd>@(context.SettlementType is { } s ? EnumText.Of(s) : "")</MudTd>
+                    <MudTd>@(context.ChallanType is { } t ? EnumText.Of(t) : "")</MudTd>
+                    <MudTd>@context.ChallanReceiveDate?.ToString("dd-MMM-yyyy")</MudTd>
+                    <MudTd>@(context.ChallanNumber ?? context.CertificateNumber)</MudTd>
+                    <MudTd>@((context.ChallanDate ?? context.CertificateDate)?.ToString("dd-MMM-yyyy"))</MudTd>
+                    <MudTd Class="num">@Money.Fmt(context.Amount)</MudTd>
+                    <MudTd Class="num">@Money.Fmt(context.DeductedVat)</MudTd>
+                    <MudTd>@context.ReturnToBeSubmittedMonth</MudTd>
+                    <MudTd><MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => DeleteChallanAsync(context)" /></MudTd>
+                </RowTemplate>
+                <NoRecordsContent><MudText Typo="Typo.body2">No challans yet.</MudText></NoRecordsContent>
+            </MudTable>
+        </MudTabPanel>
+        <MudTabPanel Text="@($"Email Notifications ({_c.Emails.Count})")">
+            <MudTable Items="_c.Emails.OrderByDescending(x => x.SendDate)" Dense="true" Hover="true" OnRowClick="@((TableRowClickEventArgs<EmailNotification> e) => ShowEmailAsync(e.Item!))" RowStyle="cursor:pointer">
+                <HeaderContent><MudTh>Sent</MudTh><MudTh>Subject</MudTh><MudTh>To</MudTh><MudTh>Status</MudTh></HeaderContent>
+                <RowTemplate>
+                    <MudTd>@context.SendDate?.ToString("dd-MMM-yyyy hh:mm tt")</MudTd>
+                    <MudTd>@context.EmailSubject</MudTd>
+                    <MudTd>@context.RecipientEmail</MudTd>
+                    <MudTd><MudText Typo="Typo.body2" Color="@(context.Status == EmailStatus.Sent ? Color.Success : Color.Error)">@context.Status</MudText></MudTd>
+                </RowTemplate>
+                <NoRecordsContent><MudText Typo="Typo.body2">No emails sent yet.</MudText></NoRecordsContent>
+            </MudTable>
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+    [SupplyParameterFromQuery] public int? ContactId { get; set; }
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+
+    private CreditInfo? _c;
+    private List<string> _errors = new();
+    private bool _busy;
+
+    protected override async Task OnParametersSetAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _errors.Clear();
+        if (Id is { } id)
+        {
+            _c = await Credits.GetAsync(id);
+            if (_c is null) { Snackbar.Add("Credit Info not found.", Severity.Error); Nav.NavigateTo("credit"); }
+        }
+        else
+        {
+            _c = await Credits.NewAsync(ContactId);
+        }
+    }
+
+    private async Task<IEnumerable<Contact>> SearchContacts(string? text, CancellationToken ct) => await Contacts.SearchAsync(text);
+
+    private void OnContactChanged(Contact? c)
+    {
+        _c!.Contact = c;
+        _c.ContactId = c?.Id;
+    }
+
+    private void Back() => Nav.NavigateTo("credit");
+
+    private Task ValidateAsync()
+    {
+        _errors = CreditInfoService.Validate(_c!);
+        if (_errors.Count == 0) Snackbar.Add("No problems found.", Severity.Success);
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveAsync(bool close)
+    {
+        _errors = CreditInfoService.Validate(_c!);
+        if (_errors.Count > 0) return;
+        _busy = true;
+        try
+        {
+            var user = (await Auth).User;
+            var saved = await Credits.SaveAsync(_c!, UserService.UserId(user));
+            Snackbar.Add($"Saved {saved.BillSummaryNumber}.", Severity.Success);
+            if (close) { Nav.NavigateTo("credit"); return; }
+            if (Id != saved.Id) Nav.NavigateTo($"credit/{saved.Id}", replace: true);
+            else await LoadAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _errors = ["Someone else changed this record after you opened it. Reload the page and enter your changes again."];
+        }
+        finally { _busy = false; }
+    }
+
+    private async Task SettleAsync()
+    {
+        var p = new DialogParameters<SettleDialog> { { x => x.Credit, _c! } };
+        var r = await (await Dialogs.ShowAsync<SettleDialog>("Settle with Deduction", p, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true })).Result;
+        if (r is not { Canceled: false, Data: SettleInput input }) return;
+        try
+        {
+            await Credits.SettleAsync(_c!.Id, _c.OptimisticLockField, input);
+            Snackbar.Add("Settled.", Severity.Success);
+            await LoadAsync();
+            if (input.SendPaymentConfirmation)
+                await SendAsync(EmailTemplate.PaymentConfirmation, ask: false);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _errors = ["Someone else changed this record after you opened it. Reload the page and settle again."];
+        }
+    }
+
+    private async Task UnsettleAsync()
+    {
+        if (!await ConfirmDialog.AskAsync(Dialogs, "Undo settlement", "Mark this bill as unpaid again? The payment and deduction details will be cleared.", "Undo", Color.Error)) return;
+        await Credits.UnsettleAsync(_c!.Id);
+        await LoadAsync();
+    }
+
+    private async Task SendAsync(EmailTemplate t, bool ask = true)
+    {
+        if (ask && !await ConfirmDialog.AskAsync(Dialogs, "Send email", $"Send the \"{EmailService.Label(t)}\" to {_c!.EmailAddress}?", "Send")) return;
+        var results = await Email.SendAsync(t, [_c!.Id]);
+        await Dialogs.ShowAsync<EmailResultsDialog>("Email results", new DialogParameters<EmailResultsDialog> { { x => x.Results, results } });
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!await ConfirmDialog.AskAsync(Dialogs, "Delete", $"Delete {_c!.BillSummaryNumber}?", "Delete", Color.Error)) return;
+        await Credits.DeleteAsync(_c.Id);
+        Nav.NavigateTo("credit");
+    }
+
+    private async Task EditChallanAsync(ChallanInfo ch)
+    {
+        var p = new DialogParameters<ChallanDialog> { { x => x.Challan, ch }, { x => x.Credit, _c! } };
+        var r = await (await Dialogs.ShowAsync<ChallanDialog>(ch.Id == 0 ? "New Challan" : "Challan", p, new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true })).Result;
+        if (r is { Canceled: false }) await LoadAsync();
+    }
+
+    private async Task DeleteChallanAsync(ChallanInfo ch)
+    {
+        if (!await ConfirmDialog.AskAsync(Dialogs, "Delete challan", "Delete this challan?", "Delete", Color.Error)) return;
+        await Credits.DeleteChallanAsync(ch.Id);
+        await LoadAsync();
+    }
+
+    private async Task ShowEmailAsync(EmailNotification e) =>
+        await Dialogs.ShowAsync<EmailViewDialog>(e.EmailSubject, new DialogParameters<EmailViewDialog> { { x => x.Email, e } },
+            new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+}

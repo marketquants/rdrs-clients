@@ -1,0 +1,64 @@
+@page "/emails"
+@using Microsoft.EntityFrameworkCore
+@inject IDbContextFactory<RdrsDbContext> Dbf
+@inject IDialogService Dialogs
+@inject NavigationManager Nav
+
+<PageTitle>Email Notification - RDRS Clients</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-2">Email Notification</MudText>
+
+<MudDataGrid ShowColumnOptions="false" T="EmailNotification" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
+             Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" RowsPerPage="50" RowClick="@(e => ShowAsync(e.Item))" RowStyle="cursor:pointer">
+    <ToolBarContent>
+        <MudTextField @bind-Value="_search" Placeholder="Search bill no., subject, recipient" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
+                      Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
+    </ToolBarContent>
+    <Columns>
+        <TemplateColumn T="EmailNotification" Title="Credit Info" SortBy="x => x.CreditInfo!.BillSummaryNumber">
+            <CellTemplate>
+                <MudLink Href="@($"credit/{context.Item.CreditInfoId}")" @onclick:stopPropagation="true">@context.Item.CreditInfo?.BillSummaryNumber</MudLink>
+            </CellTemplate>
+        </TemplateColumn>
+        <PropertyColumn Property="x => x.EmailSubject" Title="Subject" />
+        <PropertyColumn Property="x => x.SendDate" Title="Send Date" Format="dd-MMM-yyyy hh:mm tt" />
+        <PropertyColumn Property="x => x.RecipientEmail" Title="Recipient" />
+        <PropertyColumn Property="x => x.SenderEmail" Title="Sender" />
+        <PropertyColumn Property="x => x.Status" />
+    </Columns>
+    <PagerContent><MudDataGridPager T="EmailNotification" PageSizeOptions="new[] { 25, 50, 100, 500 }" /></PagerContent>
+</MudDataGrid>
+
+@code {
+    private List<EmailNotification>? _items;
+    private string? _search;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await Dbf.CreateDbContextAsync();
+        // Bodies are large; load them only when a row is opened.
+        _items = await db.Emails.AsNoTracking().Include(e => e.CreditInfo)
+            .OrderByDescending(e => e.SendDate)
+            .Select(e => new EmailNotification
+            {
+                Id = e.Id, CreditInfoId = e.CreditInfoId, EmailSubject = e.EmailSubject, SendDate = e.SendDate, RecipientEmail = e.RecipientEmail,
+                SenderEmail = e.SenderEmail, Status = e.Status, EmailType = e.EmailType, Description = e.Description,
+                CreditInfo = e.CreditInfo == null ? null : new CreditInfo { Id = e.CreditInfo.Id, BillSummaryNumber = e.CreditInfo.BillSummaryNumber },
+            }).ToListAsync();
+    }
+
+    private bool QuickFilter(EmailNotification e)
+    {
+        if (string.IsNullOrWhiteSpace(_search)) return true;
+        var s = _search.Trim();
+        return new[] { e.CreditInfo?.BillSummaryNumber, e.EmailSubject, e.RecipientEmail }.Any(v => v?.Contains(s, StringComparison.OrdinalIgnoreCase) == true);
+    }
+
+    private async Task ShowAsync(EmailNotification e)
+    {
+        await using var db = await Dbf.CreateDbContextAsync();
+        var full = await db.Emails.AsNoTracking().FirstAsync(x => x.Id == e.Id);
+        await Dialogs.ShowAsync<EmailViewDialog>(full.EmailSubject, new DialogParameters<EmailViewDialog> { { x => x.Email, full } },
+            new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true });
+    }
+}
