@@ -69,12 +69,13 @@ Set `Smtp:RedirectAllTo` to your own address while testing so no client gets a t
 
 1. Settings > Environments > New environment `production`. Optionally add yourself as a required reviewer
    if you want to approve each deployment.
-2. Settings > Secrets and variables > Actions > **Variables**:
+2. Optional: Settings > Secrets and variables > Actions > **Variables**. Without them the workflow uses the defaults below
+   (site on port 8090, as on the current server):
 
-| Variable | Example |
+| Variable | Default |
 | --- | --- |
 | `DEPLOY_SITE_PATH` | `C:\inetpub\rdrs-clients` |
-| `DEPLOY_HEALTH_URL` | `http://localhost/health` (whatever URL the site answers on, on the server itself) |
+| `DEPLOY_HEALTH_URL` | `http://localhost:8090/health` (whatever URL the site answers on, on the server itself) |
 | `DEPLOY_BACKUP_PATH` | `C:\inetpub\rdrs-clients-backups` |
 
 ### 7. First deployment and passwords

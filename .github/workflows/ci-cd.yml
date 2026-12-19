@@ -63,6 +63,6 @@ jobs:
         run: >
           & "$env:GITHUB_WORKSPACE\artifact\deploy\deploy.ps1"
           -Source "$env:GITHUB_WORKSPACE\artifact\publish"
-          -SitePath "${{ vars.DEPLOY_SITE_PATH }}"
-          -HealthUrl "${{ vars.DEPLOY_HEALTH_URL }}"
-          -BackupRoot "${{ vars.DEPLOY_BACKUP_PATH }}"
+          -SitePath "${{ vars.DEPLOY_SITE_PATH || 'C:\inetpub\rdrs-clients' }}"
+          -HealthUrl "${{ vars.DEPLOY_HEALTH_URL || 'http://localhost:8090/health' }}"
+          -BackupRoot "${{ vars.DEPLOY_BACKUP_PATH || 'C:\inetpub\rdrs-clients-backups' }}"

@@ -126,6 +126,14 @@ if (-not $exists) {
     Ok "Found. The app uses the existing tables as they are."
 }
 
+
+# ---------------------------------------------------------------- 4. Folders, app pool, site
+Step "IIS site '$SiteName' at $SitePath"
+Import-Module WebAdministration
+New-Item -ItemType Directory -Force -Path $SitePath, $BackupPath, (Join-Path $SitePath "logs") | Out-Null
+
+if (-not (Test-Path "IIS:\AppPools\$SiteName")) { New-WebAppPool -Name $SiteName | Out-Null; Info "Created app pool." }
+# The app pool's Windows identity only exists once the pool does, so database access is granted here.
 Info "Giving the IIS app pool ($poolIdentity) read/write access"
 Invoke-Sql @"
 IF NOT EXISTS (SELECT 1 FROM sys.server_principals WHERE name = N'$poolIdentity')
@@ -137,14 +145,7 @@ IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'$poolIdentit
 ALTER ROLE db_datareader ADD MEMBER [$poolIdentity];
 ALTER ROLE db_datawriter ADD MEMBER [$poolIdentity];
 "@ $Database | Out-Null
-Ok "Done."
-
-# ---------------------------------------------------------------- 4. Folders, app pool, site
-Step "IIS site '$SiteName' at $SitePath"
-Import-Module WebAdministration
-New-Item -ItemType Directory -Force -Path $SitePath, $BackupPath, (Join-Path $SitePath "logs") | Out-Null
-
-if (-not (Test-Path "IIS:\AppPools\$SiteName")) { New-WebAppPool -Name $SiteName | Out-Null; Info "Created app pool." }
+Ok "Database access granted."
 Set-ItemProperty "IIS:\AppPools\$SiteName" -Name managedRuntimeVersion -Value ""           # No Managed Code
 Set-ItemProperty "IIS:\AppPools\$SiteName" -Name startMode -Value "AlwaysRunning"
 Set-ItemProperty "IIS:\AppPools\$SiteName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
