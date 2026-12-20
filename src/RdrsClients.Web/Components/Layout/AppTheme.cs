@@ -11,7 +11,7 @@ public static class AppTheme
 {
     public const string CookieName = "rdrs-theme";
 
-    private static readonly string[] Font = ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"];
+    private static readonly string[] Font = ["Open Sans", "ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Helvetica Neue", "Arial", "sans-serif"];
 
     // shadcn shadows: none on surfaces (they use borders), md on popovers/menus, lg on dialogs.
     private const string ShadowMd = "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)";
