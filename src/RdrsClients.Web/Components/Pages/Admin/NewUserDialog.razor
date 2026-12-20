@@ -1,0 +1,38 @@
+@inject UserService Users
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="2">
+            <MudTextField @bind-Value="_name" Label="User name" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="off" />
+            <MudTextField @bind-Value="_pw" Label="Password" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          HelperText="@($"At least {UserService.MinPasswordLength} characters")" autocomplete="new-password" />
+            <MudTextField @bind-Value="_pw2" Label="Repeat password" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="new-password" />
+            <MudSelect T="bool" @bind-Value="_admin" Label="Access" Variant="Variant.Outlined" Margin="Margin.Dense">
+                <MudSelectItem Value="false">Normal user</MudSelectItem>
+                <MudSelectItem Value="true">Administrator</MudSelectItem>
+            </MudSelect>
+            @if (_error != null) { <MudAlert Severity="Severity.Warning" Dense="true">@_error</MudAlert> }
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="() => Dialog.Cancel()">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">Add user</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    private string? _name, _pw, _pw2, _error;
+    private bool _admin;
+
+    private async Task SaveAsync()
+    {
+        if (_pw != _pw2) { _error = "The two passwords don't match."; return; }
+        try
+        {
+            await Users.CreateAsync(_name ?? "", _pw ?? "", UserService.UserRoleNames(_admin));
+            Dialog.Close(DialogResult.Ok(_name!.Trim()));
+        }
+        catch (InvalidOperationException ex) { _error = ex.Message; }
+    }
+}

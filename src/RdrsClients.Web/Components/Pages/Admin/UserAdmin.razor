@@ -1,90 +1,120 @@
 @page "/admin/users"
 @attribute [Authorize(Roles = UserService.AdminRole)]
 @inject UserService Users
+@inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 
-<PageTitle>Security - RDRS Clients</PageTitle>
+<PageTitle>Users - RDRS Clients</PageTitle>
 
-<MudText Typo="Typo.h5" Class="mb-3">Users</MudText>
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-1">
+    <MudText Typo="Typo.h5">Users</MudText>
+    <MudChip T="string" Size="Size.Small">@(_users?.Count ?? 0) users</MudChip>
+    <MudSpacer />
+    <MudButton StartIcon="@Icons.Material.Outlined.PersonAdd" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="AddAsync">New user</MudButton>
+</MudStack>
+<MudText Typo="Typo.body2" Class="mb-3 muted">
+    Administrators can use everything, including this page. Normal users can use everything except this page.
+    Locked users can't sign in, and anyone signed in is signed out within a minute.
+</MudText>
 
-<MudPaper Class="pa-4 mb-4" Elevation="1">
-    <MudTable Items="_users" Dense="true" Elevation="0">
-        <HeaderContent><MudTh>User name</MudTh><MudTh>Roles</MudTh><MudTh>Password</MudTh><MudTh>Active</MudTh><MudTh>Set new password</MudTh></HeaderContent>
-        <RowTemplate>
-            <MudTd>@context.UserName</MudTd>
-            <MudTd>@string.Join(", ", context.UserRoles.Select(r => r.Role?.Name))</MudTd>
-            <MudTd>@(string.IsNullOrEmpty(context.StoredPassword) ? "not set" : "set")</MudTd>
-            <MudTd><MudSwitch T="bool" Value="@(context.IsActive != false)" ValueChanged="v => SetActiveAsync(context, v)" Color="Color.Primary" /></MudTd>
-            <MudTd>
-                <MudStack Row="true" Spacing="1">
-                    <MudTextField T="string" @bind-Value="_pw[context.Id]" InputType="InputType.Password" Placeholder="New password" Margin="Margin.Dense" Variant="Variant.Outlined" />
-                    <MudButton Size="Size.Small" OnClick="() => SetPasswordAsync(context)">Set</MudButton>
-                </MudStack>
-            </MudTd>
-        </RowTemplate>
-    </MudTable>
-</MudPaper>
-
-<MudPaper Class="pa-4" Elevation="1" Style="max-width:700px">
-    <MudText Typo="Typo.h6" Class="mb-2">Add user</MudText>
-    <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center">
-        <MudTextField @bind-Value="_newName" Label="User name" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudTextField @bind-Value="_newPw" Label="Password" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" />
-        <MudSelect T="string" @bind-Value="_newRole" Label="Role" Variant="Variant.Outlined" Margin="Margin.Dense">
-            <MudSelectItem Value="UserService.OperatorRole">Operator</MudSelectItem>
-            <MudSelectItem Value="UserService.AdminRole">Administrator</MudSelectItem>
-        </MudSelect>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CreateAsync">Add</MudButton>
-    </MudStack>
-</MudPaper>
+<MudDataGrid ShowColumnOptions="false" T="AppUser" Items="_users" Loading="_users is null" Dense="true" Hover="true" Elevation="0">
+    <Columns>
+        <TemplateColumn Title="User name">
+            <CellTemplate>
+                <b>@context.Item.UserName</b>
+                @if (context.Item.Id == _me) { <MudChip T="string" Size="Size.Small" Class="ml-2">you</MudChip> }
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn Title="Access">
+            <CellTemplate>
+                <MudSelect T="bool" Value="context.Item.IsAdmin" ValueChanged="v => SetAdminAsync(context.Item, v)" Dense="true"
+                           Variant="Variant.Outlined" Margin="Margin.Dense" Disabled="context.Item.Id == _me" Style="min-width:170px">
+                    <MudSelectItem Value="true">Administrator</MudSelectItem>
+                    <MudSelectItem Value="false">Normal user</MudSelectItem>
+                </MudSelect>
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn Title="Status">
+            <CellTemplate>
+                @if (context.Item.IsActive == false)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined">Locked</MudChip>
+                }
+                else if (string.IsNullOrEmpty(context.Item.StoredPassword))
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Outlined">No password</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Active</MudChip>
+                }
+            </CellTemplate>
+        </TemplateColumn>
+        <TemplateColumn Title="" CellStyle="text-align:right">
+            <CellTemplate>
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Key" OnClick="() => ResetPasswordAsync(context.Item)">
+                    @(string.IsNullOrEmpty(context.Item.StoredPassword) ? "Set password" : "Reset password")
+                </MudButton>
+                @if (context.Item.Id != _me)
+                {
+                    @if (context.Item.IsActive == false)
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Class="ml-2" StartIcon="@Icons.Material.Outlined.LockOpen" OnClick="() => SetActiveAsync(context.Item, true)">Unlock</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" Class="ml-2" StartIcon="@Icons.Material.Outlined.Lock" OnClick="() => SetActiveAsync(context.Item, false)">Lock</MudButton>
+                    }
+                }
+            </CellTemplate>
+        </TemplateColumn>
+    </Columns>
+</MudDataGrid>
 
 @code {
-    private List<AppUser> _users = new();
-    private readonly Dictionary<Guid, string?> _pw = new();
-    private string? _newName, _newPw;
-    private string _newRole = UserService.OperatorRole;
+    [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
+    private List<AppUser>? _users;
+    private Guid? _me;
 
-    protected override async Task OnInitializedAsync() => await LoadAsync();
-
-    private async Task LoadAsync()
+    protected override async Task OnInitializedAsync()
     {
-        _users = await Users.ListAsync();
-        foreach (var u in _users) _pw.TryAdd(u.Id, null);
-    }
-
-    private async Task SetPasswordAsync(AppUser u)
-    {
-        try
-        {
-            await Users.SetPasswordAsync(u.UserName!, _pw[u.Id] ?? "");
-            _pw[u.Id] = null;
-            Snackbar.Add($"Password set for {u.UserName}.", Severity.Success);
-            await LoadAsync();
-        }
-        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Warning); }
-    }
-
-    private async Task SetActiveAsync(AppUser u, bool active)
-    {
-        await Users.SetActiveAsync(u.Id, active);
+        _me = UserService.UserId((await Auth).User);
         await LoadAsync();
     }
 
-    private async Task CreateAsync()
+    private async Task LoadAsync() => _users = await Users.ListAsync();
+
+    private async Task RunAsync(Func<Task> action, string done)
     {
-        if (string.IsNullOrWhiteSpace(_newName) || string.IsNullOrEmpty(_newPw) || _newPw.Length < 6)
-        {
-            Snackbar.Add("Enter a user name and a password of at least 6 characters.", Severity.Warning);
-            return;
-        }
         try
         {
-            var roles = _newRole == UserService.AdminRole ? new[] { UserService.AdminRole } : new[] { UserService.OperatorRole, "Default" };
-            await Users.CreateAsync(_newName.Trim(), _newPw, roles);
-            _newName = _newPw = null;
-            Snackbar.Add("User added.", Severity.Success);
-            await LoadAsync();
+            await action();
+            Snackbar.Add(done, Severity.Success);
         }
-        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Warning); }
+        catch (InvalidOperationException ex) { Snackbar.Add(ex.Message, Severity.Warning); }
+        await LoadAsync();
+    }
+
+    private Task SetAdminAsync(AppUser u, bool admin) =>
+        RunAsync(() => Users.SetAdminAsync(u.Id, admin, _me), admin ? $"{u.UserName} is now an administrator." : $"{u.UserName} is now a normal user.");
+
+    private async Task SetActiveAsync(AppUser u, bool active)
+    {
+        if (!active && !await ConfirmDialog.AskAsync(Dialogs, "Lock user", $"Lock {u.UserName}? They won't be able to sign in until you unlock them.", "Lock", Color.Error))
+            return;
+        await RunAsync(() => Users.SetActiveAsync(u.Id, active, _me), active ? $"{u.UserName} is unlocked." : $"{u.UserName} is locked.");
+    }
+
+    private async Task ResetPasswordAsync(AppUser u)
+    {
+        var p = new DialogParameters<PasswordDialog> { { x => x.UserName, u.UserName } };
+        var r = await (await Dialogs.ShowAsync<PasswordDialog>($"Password for {u.UserName}", p, new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true })).Result;
+        if (r is { Canceled: false }) { Snackbar.Add($"Password set for {u.UserName}.", Severity.Success); await LoadAsync(); }
+    }
+
+    private async Task AddAsync()
+    {
+        var r = await (await Dialogs.ShowAsync<NewUserDialog>("New user", new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true })).Result;
+        if (r is { Canceled: false, Data: string name }) { Snackbar.Add($"User {name} added.", Severity.Success); await LoadAsync(); }
     }
 }

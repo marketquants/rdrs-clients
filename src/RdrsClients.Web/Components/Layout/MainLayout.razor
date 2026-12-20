@@ -21,7 +21,9 @@
                            Size="Size.Small" OnClick="ToggleThemeAsync" aria-label="Toggle theme" Class="mr-1" />
         </MudTooltip>
         <AuthorizeView>
-            <span class="user-pill"><span class="avatar">@Initial(context.User.Identity?.Name)</span>@context.User.Identity?.Name</span>
+            <MudTooltip Text="Change my password">
+                <a href="account/password" class="user-pill"><span class="avatar">@Initial(context.User.Identity?.Name)</span>@context.User.Identity?.Name</a>
+            </MudTooltip>
         </AuthorizeView>
         <form method="post" action="account/logout" class="ml-2">
             <AntiforgeryToken />
