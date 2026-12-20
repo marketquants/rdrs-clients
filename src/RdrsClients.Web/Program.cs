@@ -137,7 +137,7 @@ files.MapGet("/list/{list}.{format}", async (CreditList list, string format, Cre
 files.MapGet("/contact/{id:int}/letter.pdf", async (int id, ContactService contacts) =>
 {
     var c = await contacts.GetAsync(id);
-    return c is null ? Results.NotFound() : Results.File(ReportService.ToPdf(ReportService.ContactLetter(c)), "application/pdf");
+    return c is null ? Results.NotFound() : Results.File(ReportService.ContactLetterPdf(c), "application/pdf");
 });
 
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();

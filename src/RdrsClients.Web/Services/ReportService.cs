@@ -183,14 +183,30 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
     }
 
     /// <summary>Old layout "Contact Details": a "To," address block for a letter.</summary>
-    public static ReportDocument ContactLetter(Contact c)
+    /// <summary>Address lines for the contact letter, in the old report's order.</summary>
+    public static List<string> ContactLetterLines(Contact c) =>
+        new[] { c.Name, c.Designation, c.CompanyName, c.Address, c.Email, c.Phone }
+            .Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l!.Trim()).ToList();
+
+    /// <summary>
+    /// Contact letter, laid out like the old XAF "Contact Details" report: A4 landscape,
+    /// "To," first, then the address lines, all left-aligned in 18pt bold.
+    /// </summary>
+    public static byte[] ContactLetterPdf(Contact c)
     {
-        var doc = new ReportDocument { Title = "To,", Landscape = false };
-        var s = new ReportSection { Columns = [new("")] };
-        foreach (var line in new[] { c.Name, c.Designation, c.CompanyName, c.Address, c.Email, c.Phone }.Where(l => !string.IsNullOrWhiteSpace(l)))
-            s.Rows.Add([line]);
-        doc.Sections.Add(s);
-        return doc;
+        var lines = ContactLetterLines(c);
+        return Document.Create(d => d.Page(page =>
+        {
+            page.Size(PageSizes.A4.Landscape());
+            page.Margin(72);
+            page.DefaultTextStyle(x => x.FontSize(18).Bold().FontFamily("Lato", BengaliFont));
+            page.Content().Column(col =>
+            {
+                col.Spacing(4);
+                col.Item().PaddingBottom(6).Text("To,");
+                foreach (var l in lines) col.Item().Text(l);
+            });
+        })).GeneratePdf();
     }
 
     private static object?[] Sum(ReportSection s, params int[] cols)
