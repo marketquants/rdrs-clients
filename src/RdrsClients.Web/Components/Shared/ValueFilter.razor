@@ -1,0 +1,147 @@
+@typeparam T
+@*
+    Column filter like the old DevExpress grid: type to narrow the list of values, tick one or more and press Filter.
+    Pressing Filter with nothing ticked filters on "contains" the typed text. Upper and lower case are ignored.
+*@
+
+<div class="vf" @onkeydown="OnKeyDown">
+    <MudTextField T="string" @bind-Value="_search" Placeholder="Type to search" Immediate="true" DebounceInterval="150" AutoFocus="true"
+                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true" />
+    <div class="vf-list">
+        @if (_shown.Count == 0)
+        {
+            <div class="vf-empty">No matching values</div>
+        }
+        else
+        {
+            <label class="vf-item vf-all">
+                <input type="checkbox" checked="@AllShownTicked" @onchange="ToggleAll" />
+                <span>(Select all@(string.IsNullOrWhiteSpace(_search) ? "" : " matching"))</span>
+            </label>
+            @foreach (var (value, count) in _shown.Take(MaxShown))
+            {
+                <label class="vf-item">
+                    <input type="checkbox" checked="@_ticked.Contains(value)" @onchange="e => Toggle(value, (bool)e.Value!)" />
+                    <span class="vf-text">@(value.Length == 0 ? "(Blank)" : value)</span>
+                    <span class="vf-count">@count</span>
+                </label>
+            }
+            @if (_shown.Count > MaxShown)
+            {
+                <div class="vf-empty">@(_shown.Count - MaxShown) more. Type to narrow the list.</div>
+            }
+        }
+    </div>
+    <div class="vf-actions">
+        <MudButton Size="Size.Small" OnClick="ClearAsync">Clear</MudButton>
+        <MudSpacer />
+        <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="ApplyAsync">Filter</MudButton>
+    </div>
+</div>
+
+@code {
+    private const int MaxShown = 300;
+
+    [Parameter, EditorRequired] public FilterContext<T> Context { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<T, string?> Value { get; set; } = default!;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    private List<(string Value, int Count)> _all = new();
+    private List<(string Value, int Count)> _shown = new();
+    private readonly HashSet<string> _ticked = new(StringComparer.OrdinalIgnoreCase);
+    private string? _searchValue;
+
+    private string? _search
+    {
+        get => _searchValue;
+        set { _searchValue = value; Narrow(); }
+    }
+
+    private bool AllShownTicked => _shown.Count > 0 && _shown.All(v => _ticked.Contains(v.Value));
+
+    protected override void OnInitialized()
+    {
+        _all = Context.Items
+            .Select(x => (Value(x) ?? "").Trim())
+            .GroupBy(v => v, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (g.First(), g.Count()))
+            .OrderBy(v => v.Item1.Length == 0 ? 1 : 0).ThenBy(v => v.Item1, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        // Re-opening the filter shows what is applied now.
+        if (Mine().FirstOrDefault() is { } current)
+        {
+            foreach (var v in current.Values) _ticked.Add(v);
+            _searchValue = current.Search;
+        }
+        Narrow();
+    }
+
+    private IEnumerable<ValueFilterDefinition<T>> Mine() =>
+        Context.FilterDefinitions.OfType<ValueFilterDefinition<T>>().Where(d => d.ColumnKey == Title);
+
+    private void Narrow()
+    {
+        var s = _searchValue?.Trim();
+        _shown = string.IsNullOrEmpty(s) ? _all : _all.Where(v => v.Value.Contains(s, StringComparison.OrdinalIgnoreCase)).ToList();
+    }
+
+    private void Toggle(string value, bool on)
+    {
+        if (on) _ticked.Add(value); else _ticked.Remove(value);
+    }
+
+    private void ToggleAll(ChangeEventArgs e)
+    {
+        var on = (bool)e.Value!;
+        foreach (var (v, _) in _shown) Toggle(v, on);
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await ApplyAsync();
+    }
+
+    private async Task ApplyAsync()
+    {
+        var search = _searchValue?.Trim();
+        // Only ticked values that are still in view count, so typing a new search narrows the choice.
+        var values = _ticked.ToList();
+        if (values.Count == 0 && string.IsNullOrEmpty(search))
+        {
+            await ClearAsync();
+            return;
+        }
+
+        var def = new ValueFilterDefinition<T> { Search = search, Title = Title, ColumnKey = Title };
+        if (values.Count > 0)
+        {
+            foreach (var v in values) def.Values.Add(v);
+            var set = def.Values;
+            def.FilterFunction = x => set.Contains((Value(x) ?? "").Trim());
+            var shown = values.OrderBy(v => v, StringComparer.OrdinalIgnoreCase).Select(v => v.Length == 0 ? "(Blank)" : v).ToList();
+            def.Label = shown.Count <= 2
+                ? $"{Title} is {string.Join(" or ", shown)}"
+                : $"{Title} is {shown[0]}, {shown[1]} or {shown.Count - 2} more";
+        }
+        else
+        {
+            def.FilterFunction = x => Value(x)?.Contains(search!, StringComparison.OrdinalIgnoreCase) == true;
+            def.Label = $"{Title} contains \"{search}\"";
+        }
+
+        var old = Mine().ToList();
+        if (old.Count > 0) await Context.Actions.ClearFiltersAsync(old);
+        await Context.Actions.ApplyFilterAsync(def);
+        await Context.Actions.CloseFilterAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        _ticked.Clear();
+        _search = null;
+        var old = Mine().ToList();
+        if (old.Count > 0) await Context.Actions.ClearFiltersAsync(old);
+        await Context.Actions.CloseFilterAsync();
+    }
+}
