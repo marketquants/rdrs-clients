@@ -1,0 +1,57 @@
+@typeparam T
+@using System.Globalization
+@*
+    The bar under a list that shows every active column filter, like the old DevExpress filter panel.
+    ✕ on a filter removes it; Clear all shows every row again.
+*@
+
+@if (Grid is not null && Active.Count > 0)
+{
+    <div class="filter-bar">
+        <MudIcon Icon="@Icons.Material.Outlined.FilterAlt" Size="Size.Small" />
+        @foreach (var d in Active)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" OnClose="() => RemoveAsync(d)" title="Remove this filter">@Describe(d)</MudChip>
+        }
+        <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.FilterAltOff" OnClick="ClearAllAsync">Clear all</MudButton>
+    </div>
+}
+
+@code {
+    [Parameter] public MudDataGrid<T>? Grid { get; set; }
+
+    private List<IFilterDefinition<T>> Active =>
+        Grid?.FilterDefinitions.Where(IsActive).ToList() ?? new();
+
+    public static bool IsActive(IFilterDefinition<T> d) =>
+        d is ValueFilterDefinition<T>
+        || d.Value is not null and not ""
+        || d.Operator is FilterOperator.String.Empty or FilterOperator.String.NotEmpty
+            or FilterOperator.DateTime.Empty or FilterOperator.DateTime.NotEmpty
+            or FilterOperator.Number.Empty or FilterOperator.Number.NotEmpty;
+
+    public static string Describe(IFilterDefinition<T> d)
+    {
+        if (d is ValueFilterDefinition<T> v) return v.Label;
+        var title = d.Column?.Title ?? d.Title ?? "";
+        var value = d.Value switch
+        {
+            DateTime dt => dt.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture),
+            double n => n.ToString("#,##0.##", CultureInfo.InvariantCulture),
+            decimal n => n.ToString("#,##0.##", CultureInfo.InvariantCulture),
+            bool b => b ? "Yes" : "No",
+            null => "",
+            var o => $"\"{o}\"",
+        };
+        return $"{title} {d.Operator} {value}".Trim();
+    }
+
+    private async Task RemoveAsync(IFilterDefinition<T> d)
+    {
+        var keep = Grid!.FilterDefinitions.Where(x => x.Id != d.Id).ToList();
+        await Grid.ClearFiltersAsync();
+        foreach (var k in keep) await Grid.AddFilterAsync(k);
+    }
+
+    private async Task ClearAllAsync() => await Grid!.ClearFiltersAsync();
+}

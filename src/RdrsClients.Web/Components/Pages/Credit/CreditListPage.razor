@@ -11,7 +11,7 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2" Wrap="Wrap.Wrap">
     <MudText Typo="Typo.h5">@CreditInfoService.Title(_list)</MudText>
-    <MudChip T="string" Size="Size.Small">@(_items?.Count ?? 0) items</MudChip>
+    <MudChip T="string" Size="Size.Small">@ItemCount</MudChip>
     <MudSpacer />
     <MudButton Href="credit/new" StartIcon="@Icons.Material.Outlined.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Credit Info</MudButton>
     <MudButton OnClick="LoadAsync" StartIcon="@Icons.Material.Outlined.Refresh" Size="Size.Small">Refresh</MudButton>
@@ -27,7 +27,9 @@
     </MudMenu>
 </MudStack>
 
-<MudDataGrid ShowColumnOptions="false" T="CreditInfo" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true"
+<MudDataGrid @ref="_grid" ShowColumnOptions="false" T="CreditInfo" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true"
+             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged"
+             FixedHeader="true" HorizontalScrollbar="true" Height="@ListLayout.GridHeight(_grid)" Class="list-grid"
              MultiSelection="true" @bind-SelectedItems="_selected" QuickFilter="QuickFilter"
              SortMode="SortMode.Multiple" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu"
              RowsPerPage="50" RowClick="@(e => Nav.NavigateTo($"credit/{e.Item.Id}"))" RowStyle="cursor:pointer">
@@ -37,12 +39,20 @@
     </ToolBarContent>
     <Columns>
         <SelectColumn T="CreditInfo" />
-        <PropertyColumn Property="x => x.BillSummaryNumber" Title="Bill Summary Number" />
-        <PropertyColumn Property="x => x.ContactName" Title="Contact Person" />
-        <PropertyColumn Property="x => x.CompanyName" Title="Company Name" />
+        <PropertyColumn Property="x => x.BillSummaryNumber" Title="Bill Summary Number">
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Bill Summary Number" Value="x => x.BillSummaryNumber" /></FilterTemplate>
+            </PropertyColumn>
+        <PropertyColumn Property="x => x.ContactName" Title="Contact Person" CellClass="wrap">
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Contact Person" Value="x => x.ContactName" /></FilterTemplate>
+            </PropertyColumn>
+        <PropertyColumn Property="x => x.CompanyName" Title="Company Name" CellClass="wrap">
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Company Name" Value="x => x.CompanyName" /></FilterTemplate>
+            </PropertyColumn>
         @if (_list is CreditList.All or CreditList.Unpaid)
         {
-            <PropertyColumn Property="x => x.PhoneNumber" Title="Phone Number" />
+            <PropertyColumn Property="x => x.PhoneNumber" Title="Phone Number">
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Phone Number" Value="x => x.PhoneNumber" /></FilterTemplate>
+            </PropertyColumn>
             <PropertyColumn Property="x => x.BillSubmissionDate" Title="Bill Submission Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
             <PropertyColumn Property="x => x.TotalAmount" Title="Total Amount" Format="#,##0.00" CellClass="num" />
             <PropertyColumn Property="x => x.TotalVAT" Title="Total VAT" Format="#,##0.00" CellClass="num" />
@@ -53,6 +63,7 @@
             <PropertyColumn Property="x => x.PaymentDate" Title="Payment Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
             <PropertyColumn Property="x => x.PaymentType" Title="Payment Type">
                 <CellTemplate>@(context.Item.PaymentType is { } pt ? EnumText.Of(pt) : "")</CellTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Payment Type" Value="@(x => x.PaymentType is { } pt ? EnumText.Of(pt) : "")" /></FilterTemplate>
             </PropertyColumn>
         }
         <PropertyColumn Property="x => x.GrandTotal" Title="Grand Total" Format="#,##0.00" CellClass="num" />
@@ -91,10 +102,15 @@
         {
             <PropertyColumn Property="x => x.LastReminderSent" Title="Last Reminder Sent" Format="dd-MMM-yyyy" CellClass="nowrap" />
         }
-        <PropertyColumn Property="x => x.BillNumbers" Title="Bill Numbers" CellClass="clip" />
-        <PropertyColumn Property="x => x.NoteCustomer" Title="Note Customer" CellClass="clip" />
+        <PropertyColumn Property="x => x.BillNumbers" Title="Bill Numbers" CellClass="clip">
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Bill Numbers" Value="x => x.BillNumbers" /></FilterTemplate>
+            </PropertyColumn>
+        <PropertyColumn Property="x => x.NoteCustomer" Title="Note Customer" CellClass="clip">
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Note Customer" Value="x => x.NoteCustomer" /></FilterTemplate>
+            </PropertyColumn>
     </Columns>
     <PagerContent>
+        <FilterBar T="CreditInfo" Grid="_grid" />
         <MudDataGridPager T="CreditInfo" PageSizeOptions="new[] { 25, 50, 100, 500 }" />
     </PagerContent>
 </MudDataGrid>
@@ -102,6 +118,7 @@
 @code {
     [Parameter] public string? Slug { get; set; }
 
+    private MudDataGrid<CreditInfo>? _grid;
     private CreditList _list;
     private List<CreditInfo>? _items;
     private HashSet<CreditInfo> _selected = new();
@@ -139,6 +156,8 @@
         _items = await Credits.ListAsync(_list);
         _selected = new();
     }
+
+    private string ItemCount => ListLayout.Count(_items?.Count, _grid);
 
     private bool QuickFilter(CreditInfo c)
     {

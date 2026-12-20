@@ -138,6 +138,8 @@ html.dark body { background: #09090b; color: #fafafa; }
 .mud-table .mud-table-head .column-options .mud-icon-button { padding: 2px; opacity: .35; }
 .mud-table .mud-table-head .column-options .sort-direction-icon:not(.mud-direction-asc):not(.mud-direction-desc) { opacity: 0; }
 .mud-table .mud-table-head .mud-table-cell:hover .column-options .mud-icon-button { opacity: 1; }
+/* Long names wrap onto a second line instead of stretching the column (one company name is 120 characters). */
+.mud-table .mud-table-cell.wrap { min-width: 140px; max-width: 260px; white-space: normal; overflow-wrap: anywhere; }
 .mud-table .mud-table-cell.clip { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mud-table .mud-table-toolbar { padding: 8px 12px; min-height: 56px; }
 .mud-table .mud-table-pagination { border-top: 1px solid var(--border); }
@@ -258,3 +260,29 @@ html.dark .login-wrap {
 /* data grids and tables sit in their own bordered card */
 .mud-table { border: 1px solid var(--border); box-shadow: var(--shadow-sm); overflow: hidden; }
 .mud-paper .mud-table, .mud-tabs .mud-table { box-shadow: none; }
+
+/* ---- Column value filter (type-and-tick, like the old DevExpress grid) ---- */
+.vf { width: 300px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.vf-list { max-height: 280px; overflow-y: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: 8px; padding: 4px 0; }
+.vf-item { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 0.85rem; cursor: pointer; user-select: none; }
+.vf-item:hover { background: var(--mud-palette-action-default-hover); }
+.vf-item input { accent-color: var(--mud-palette-primary); width: 15px; height: 15px; margin: 0; flex: none; }
+.vf-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vf-count { color: var(--mud-palette-text-secondary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.vf-all { font-weight: 500; border-bottom: 1px solid var(--mud-palette-lines-default); }
+.vf-empty { padding: 8px 10px; font-size: 0.8rem; color: var(--mud-palette-text-secondary); }
+.vf-actions { display: flex; align-items: center; }
+
+/* ---- Filter bar under a list ---- */
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px;
+              border-top: 1px solid var(--mud-palette-lines-default); background: var(--mud-palette-background-gray); }
+.filter-bar .mud-chip { margin: 0; }
+
+/* ---- List grids: rows scroll inside, scroll bar and pager stay on screen ---- */
+.list-grid .mud-table-container { overflow: auto; }
+/* Always-visible scroll bars (Mac and some Windows setups hide them until you scroll). */
+.list-grid .mud-table-container::-webkit-scrollbar { width: 12px; height: 12px; }
+.list-grid .mud-table-container::-webkit-scrollbar-track { background: var(--mud-palette-background-gray); }
+.list-grid .mud-table-container::-webkit-scrollbar-thumb { background: var(--mud-palette-lines-inputs); border-radius: 6px; border: 3px solid var(--mud-palette-background-gray); }
+.list-grid .mud-table-container::-webkit-scrollbar-thumb:hover { background: var(--mud-palette-text-secondary); }
+.list-grid .mud-table-container::-webkit-scrollbar-corner { background: var(--mud-palette-background-gray); }

@@ -6,12 +6,13 @@
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
     <MudText Typo="Typo.h5">Contacts</MudText>
-    <MudChip T="string" Size="Size.Small">@(_items?.Count ?? 0) items</MudChip>
+    <MudChip T="string" Size="Size.Small">@ListLayout.Count(_items?.Count, _grid)</MudChip>
     <MudSpacer />
     <MudButton Href="contacts/new" StartIcon="@Icons.Material.Outlined.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Contact</MudButton>
 </MudStack>
 
-<MudDataGrid ShowColumnOptions="false" T="Contact" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
+<MudDataGrid @ref="_grid" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged"
+             FixedHeader="true" HorizontalScrollbar="true" Height="@ListLayout.GridHeight(_grid)" Class="list-grid" ShowColumnOptions="false" T="Contact" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
              Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" RowsPerPage="50"
              RowClick="@(e => Nav.NavigateTo($"contacts/{e.Item.Id}"))" RowStyle="cursor:pointer">
     <ToolBarContent>
@@ -19,18 +20,33 @@
                       Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
     </ToolBarContent>
     <Columns>
-        <PropertyColumn Property="x => x.Name" />
-        <PropertyColumn Property="x => x.CompanyName" Title="Company Name" />
-        <PropertyColumn Property="x => x.Designation" />
-        <PropertyColumn Property="x => x.Phone" />
-        <PropertyColumn Property="x => x.Email" />
-        <PropertyColumn Property="x => x.CommunicationReason" Title="Communication Reason" />
-        <PropertyColumn Property="x => x.ResponsiblePerson" Title="Responsible Person" />
+        <PropertyColumn Property="x => x.Name" Title="Name">
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Name" Value="x => x.Name" /></FilterTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.CompanyName" Title="Company Name" CellClass="wrap">
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Company Name" Value="x => x.CompanyName" /></FilterTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Designation" Title="Designation">
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Designation" Value="x => x.Designation" /></FilterTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Phone" Title="Phone">
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Phone" Value="x => x.Phone" /></FilterTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.Email" Title="Email">
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Email" Value="x => x.Email" /></FilterTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.CommunicationReason" Title="Communication Reason">
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Communication Reason" Value="x => x.CommunicationReason" /></FilterTemplate>
+        </PropertyColumn>
+        <PropertyColumn Property="x => x.ResponsiblePerson" Title="Responsible Person">
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Responsible Person" Value="x => x.ResponsiblePerson" /></FilterTemplate>
+        </PropertyColumn>
     </Columns>
-    <PagerContent><MudDataGridPager T="Contact" PageSizeOptions="new[] { 25, 50, 100, 500 }" /></PagerContent>
+    <PagerContent><FilterBar T="Contact" Grid="_grid" /><MudDataGridPager T="Contact" PageSizeOptions="new[] { 25, 50, 100, 500 }" /></PagerContent>
 </MudDataGrid>
 
 @code {
+    private MudDataGrid<Contact>? _grid;
     private List<Contact>? _items;
     private string? _search;
 
