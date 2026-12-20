@@ -37,7 +37,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.ExpireTimeSpan = TimeSpan.FromHours(12);
         o.SlidingExpiration = true;
         o.Cookie.Name = "rdrs.auth";
+        o.AccessDeniedPath = "/";
+        o.Events.OnValidatePrincipal = SessionGuard.ValidateCookieAsync;
     });
+builder.Services.AddScoped<Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider, RevalidatingAuthStateProvider>();
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddHttpContextAccessor();
@@ -48,6 +51,7 @@ var app = builder.Build();
 // Command-line admin tasks, e.g. on the server:
 //   dotnet RdrsClients.Web.dll --set-password Admin "NewPassword"
 //   dotnet RdrsClients.Web.dll --create-user Reception2 "Password" Operator
+//   dotnet RdrsClients.Web.dll --create-admin Tuhin "Password"
 if (args.Length > 0 && args[0].StartsWith("--"))
 {
     using var scope = app.Services.CreateScope();
@@ -57,6 +61,10 @@ if (args.Length > 0 && args[0].StartsWith("--"))
         case "--set-password" when args.Length >= 3:
             await users.SetPasswordAsync(args[1], args[2]);
             Console.WriteLine($"Password set for {args[1]}.");
+            return;
+        case "--create-admin" when args.Length >= 3:
+            await users.CreateAsync(args[1], args[2], UserService.UserRoleNames(true));
+            Console.WriteLine($"Administrator {args[1]} created.");
             return;
         case "--create-user" when args.Length >= 3:
             await users.CreateAsync(args[1], args[2], args.Skip(3).DefaultIfEmpty(UserService.OperatorRole));

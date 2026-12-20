@@ -89,8 +89,15 @@ dotnet RdrsClients.Web.dll --set-password Reception "..."
 ```
 
 Old passwords from the XAF app still work (same hash format), but `codertuhin`, `Test` and `User` have no
-password stored and cannot log in until one is set. After the first login, admins can manage users from
-**Security** in the app.
+password stored and cannot log in until one is set. If nobody can sign in as an administrator, create a new one:
+
+```
+dotnet RdrsClients.Web.dll --create-admin <name> "a-strong-password"
+```
+
+After that, administrators manage everyone from **Users** in the app: add users, set or reset passwords,
+make someone an administrator or a normal user, and lock or unlock accounts. Every user can change their own
+password by clicking their name in the top bar.
 
 ## Day to day
 
