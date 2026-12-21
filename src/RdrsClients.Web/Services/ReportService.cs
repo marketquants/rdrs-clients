@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
@@ -186,7 +187,11 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
     /// <summary>Address lines for the contact letter, in the old report's order.</summary>
     public static List<string> ContactLetterLines(Contact c) =>
         new[] { c.Name, c.Designation, c.CompanyName, c.Address, c.Email, c.Phone }
-            .Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l!.Trim()).ToList();
+            .Where(l => !string.IsNullOrWhiteSpace(l))
+            // A multi-line address keeps its own line breaks on the letter.
+            .SelectMany(l => l!.Split('\n'))
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0).ToList();
 
     /// <summary>
     /// Contact letter, laid out like the old XAF "Contact Details" report: A4 landscape,
@@ -200,14 +205,44 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
             page.Size(PageSizes.A4.Landscape());
             page.Margin(72);
             page.DefaultTextStyle(x => x.FontSize(18).Bold().FontFamily("Lato", BengaliFont));
-            page.Content().Column(col =>
+            // Keep the block narrow (5 inches) so a long address wraps onto the next line
+            // instead of running to the paper's edge (customer feedback, 21-Dec-2026).
+            page.Content().AlignLeft().MaxWidth(360).Column(col =>
             {
                 col.Spacing(4);
                 col.Item().PaddingBottom(6).Text("To,");
-                foreach (var l in lines) col.Item().Text(l);
+                foreach (var l in lines) col.Item().Text(NoWidow(l));
             });
         })).GeneratePdf();
     }
+
+    /// <summary>
+    /// Keeps a wrapped line tidy: it never ends with one word on its own (a "widow"),
+    /// and it never breaks inside "Dhaka-1212" or "R/A". The last two words are joined
+    /// with a non-breaking space, unless together they are too long for one line.
+    /// </summary>
+    internal static string NoWidow(string line)
+    {
+        line = Regex.Replace(line, @"\s+", " ").Trim();
+        // "Banani,Dhaka" -> "Banani, Dhaka", so the line can wrap at the comma.
+        line = Regex.Replace(line, @",(?=\p{L})", ", ");
+        // An invisible word joiner after "-" or "/" between characters stops a break there.
+        line = Regex.Replace(line, @"(?<=\S)([-/])(?=\S)", "$1\u2060");
+        var i = line.LastIndexOf(' ');
+        if (i <= 0) return line;
+        var j = line.LastIndexOf(' ', i - 1);
+        // Only join them when the pair clearly fits on one line (the block is 20em wide);
+        // otherwise a long pair would be cut in the middle of a word.
+        if (EstimateEm(line[(j + 1)..]) > 17) return line;
+        var tail = line[(j + 1)..i] + '\u00A0' + line[(i + 1)..];
+        tail = Regex.Replace(tail, @"([-/.,|])(?=.)", "$1\u2060");
+        return line[..(j + 1)] + tail;
+    }
+
+    /// <summary>Rough width of bold Lato text, in em.</summary>
+    private static double EstimateEm(string text) => text.Sum(ch =>
+        ch == '\u2060' ? 0 : char.IsWhiteSpace(ch) ? 0.25 : char.IsUpper(ch) ? 0.68
+        : char.IsLower(ch) ? 0.54 : char.IsDigit(ch) ? 0.58 : 0.35);
 
     private static object?[] Sum(ReportSection s, params int[] cols)
     {
@@ -256,7 +291,9 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
                 col.Item().AlignCenter().Text(r.Title).FontSize(14).Bold();
                 col.Item().PaddingBottom(6);
             });
-            page.Content().Column(col =>
+            // Keep the block narrow (5 inches) so a long address wraps onto the next line
+            // instead of running to the paper's edge (customer feedback, 21-Dec-2026).
+            page.Content().AlignLeft().MaxWidth(360).Column(col =>
             {
                 foreach (var s in r.Sections)
                 {
