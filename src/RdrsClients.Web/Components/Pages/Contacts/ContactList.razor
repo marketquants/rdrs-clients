@@ -1,6 +1,7 @@
 @page "/contacts"
 @inject ContactService Contacts
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <PageTitle>Contacts - RDRS Clients</PageTitle>
 
@@ -9,10 +10,14 @@
     <MudChip T="string" Size="Size.Small">@ListLayout.Count(_items?.Count, _grid)</MudChip>
     <MudSpacer />
     <MudButton Href="contacts/new" StartIcon="@Icons.Material.Outlined.Add" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small">New Contact</MudButton>
+    <MudMenu Label="Export to" StartIcon="@Icons.Material.Outlined.Download" Size="Size.Small" Dense="true">
+        <MudMenuItem OnClick="@(() => ExportAsync("xlsx"))">Excel</MudMenuItem>
+        <MudMenuItem OnClick="@(() => ExportAsync("pdf"))">PDF</MudMenuItem>
+    </MudMenu>
 </MudStack>
 
-<MudDataGrid @ref="_grid" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged"
-             FixedHeader="true" HorizontalScrollbar="true" Height="@ListLayout.GridHeight(_grid)" Class="list-grid" ShowColumnOptions="false" T="Contact" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
+<MudDataGrid @ref="_grid" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged" SortChanged="@(_ => StateHasChanged())"
+             FixedHeader="true" HorizontalScrollbar="true" Height="@ListLayout.GridHeight(_grid)" Class="list-grid" ShowColumnOptions="false" T="Contact" Items="_items" MultiSelection="true" @bind-SelectedItems="_selected" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
              Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" RowsPerPage="50"
              RowClick="@(e => Nav.NavigateTo($"contacts/{e.Item.Id}"))" RowStyle="cursor:pointer">
     <ToolBarContent>
@@ -20,35 +25,63 @@
                       Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
     </ToolBarContent>
     <Columns>
+        <SelectColumn T="Contact" />
         <PropertyColumn Property="x => x.Name" Title="Name">
-            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Name" Value="x => x.Name" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Name" Value='@ValueFilters["Name"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.CompanyName" Title="Company Name" CellClass="wrap">
-            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Company Name" Value="x => x.CompanyName" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Company Name" Value='@ValueFilters["Company Name"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.Designation" Title="Designation">
-            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Designation" Value="x => x.Designation" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Designation" Value='@ValueFilters["Designation"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.Phone" Title="Phone">
-            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Phone" Value="x => x.Phone" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Phone" Value='@ValueFilters["Phone"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.Email" Title="Email">
-            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Email" Value="x => x.Email" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Email" Value='@ValueFilters["Email"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.CommunicationReason" Title="Communication Reason">
-            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Communication Reason" Value="x => x.CommunicationReason" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Communication Reason" Value='@ValueFilters["Communication Reason"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.ResponsiblePerson" Title="Responsible Person">
-            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Responsible Person" Value="x => x.ResponsiblePerson" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="Contact" Context="fc" Title="Responsible Person" Value='@ValueFilters["Responsible Person"]' /></FilterTemplate>
         </PropertyColumn>
     </Columns>
     <PagerContent><FilterBar T="Contact" Grid="_grid" /><MudDataGridPager T="Contact" PageSizeOptions="new[] { 25, 50, 100, 500 }" /></PagerContent>
 </MudDataGrid>
+<ListStateKeeper T="Contact" Grid="_grid" ListKey="contacts" Ready="_items is not null" @bind-Search="_search" ValueFilters="ValueFilters" />
 
 @code {
+    /// <summary>Text each type-and-tick filter matches on (also used to rebuild saved filters).</summary>
+    private static readonly Dictionary<string, Func<Contact, string?>> ValueFilters = new()
+    {
+        ["Name"] = x => x.Name,
+        ["Company Name"] = x => x.CompanyName,
+        ["Designation"] = x => x.Designation,
+        ["Phone"] = x => x.Phone,
+        ["Email"] = x => x.Email,
+        ["Communication Reason"] = x => x.CommunicationReason,
+        ["Responsible Person"] = x => x.ResponsiblePerson,
+    };
+
     private MudDataGrid<Contact>? _grid;
     private List<Contact>? _items;
     private string? _search;
+    private HashSet<Contact> _selected = new();
+
+    /// <summary>Exports the ticked rows, or every row the filters and search let through when none are ticked.</summary>
+    private async Task ExportAsync(string format)
+    {
+        if (_items is null) return;
+        var rows = FileDownload.ExportRows(_grid, _selected, _items);
+        var note = _selected.Count > 0 ? $"{rows.Count:N0} selected rows"
+            : rows.Count < _items.Count ? $"{rows.Count:N0} of {_items.Count:N0} rows (filtered)" : null;
+        var doc = ReportService.ContactListDocument(rows, note);
+        var name = $"Contacts {DateTime.Today:yyyy-MM-dd}";
+        if (format == "xlsx") await FileDownload.SendAsync(JS, name + ".xlsx", FileDownload.Xlsx, ReportService.ToExcel(doc));
+        else await FileDownload.SendAsync(JS, name + ".pdf", "application/pdf", ReportService.ToPdf(doc));
+    }
 
     protected override async Task OnInitializedAsync() => _items = await Contacts.ListAsync();
 

@@ -3,49 +3,81 @@
 @inject IDbContextFactory<RdrsDbContext> Dbf
 @inject IDialogService Dialogs
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <PageTitle>Email Notification - RDRS Clients</PageTitle>
 
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
     <MudText Typo="Typo.h5">Email Notification</MudText>
     <MudChip T="string" Size="Size.Small">@ListLayout.Count(_items?.Count, _grid)</MudChip>
+    <MudSpacer />
+    <MudMenu Label="Export to" StartIcon="@Icons.Material.Outlined.Download" Size="Size.Small" Dense="true">
+        <MudMenuItem OnClick="@(() => ExportAsync("xlsx"))">Excel</MudMenuItem>
+        <MudMenuItem OnClick="@(() => ExportAsync("pdf"))">PDF</MudMenuItem>
+    </MudMenu>
 </MudStack>
 
-<MudDataGrid @ref="_grid" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged"
-             FixedHeader="true" HorizontalScrollbar="true" Height="@ListLayout.GridHeight(_grid)" Class="list-grid" ShowColumnOptions="false" T="EmailNotification" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
+<MudDataGrid @ref="_grid" FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged" SortChanged="@(_ => StateHasChanged())"
+             FixedHeader="true" HorizontalScrollbar="true" Height="@ListLayout.GridHeight(_grid)" Class="list-grid" ShowColumnOptions="false" T="EmailNotification" Items="_items" MultiSelection="true" @bind-SelectedItems="_selected" Loading="_items is null" Dense="true" Hover="true" Striped="true" QuickFilter="QuickFilter"
              Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu" RowsPerPage="50" RowClick="@(e => ShowAsync(e.Item))" RowStyle="cursor:pointer">
     <ToolBarContent>
         <MudTextField @bind-Value="_search" Placeholder="Search bill no., subject, recipient" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search"
                       Immediate="true" DebounceInterval="250" Class="mt-0" Clearable="true" />
     </ToolBarContent>
     <Columns>
+        <SelectColumn T="EmailNotification" />
         <TemplateColumn T="EmailNotification" Title="Credit Info" SortBy="x => x.CreditInfo!.BillSummaryNumber">
-            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Credit Info" Value="x => x.CreditInfo == null ? null : x.CreditInfo.BillSummaryNumber" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Credit Info" Value='@ValueFilters["Credit Info"]' /></FilterTemplate>
             <CellTemplate>
                 <MudLink Href="@($"credit/{context.Item.CreditInfoId}")" @onclick:stopPropagation="true">@context.Item.CreditInfo?.BillSummaryNumber</MudLink>
             </CellTemplate>
         </TemplateColumn>
         <PropertyColumn Property="x => x.EmailSubject" Title="Subject">
-            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Subject" Value="x => x.EmailSubject" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Subject" Value='@ValueFilters["Subject"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.SendDate" Title="Send Date" Format="dd-MMM-yyyy hh:mm tt" />
         <PropertyColumn Property="x => x.RecipientEmail" Title="Recipient">
-            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Recipient" Value="x => x.RecipientEmail" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Recipient" Value='@ValueFilters["Recipient"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.SenderEmail" Title="Sender">
-            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Sender" Value="x => x.SenderEmail" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Sender" Value='@ValueFilters["Sender"]' /></FilterTemplate>
         </PropertyColumn>
         <PropertyColumn Property="x => x.Status">
-            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Status" Value="@(x => x.Status == null ? "" : x.Status.ToString())" /></FilterTemplate>
+            <FilterTemplate Context="fc"><ValueFilter T="EmailNotification" Context="fc" Title="Status" Value='@ValueFilters["Status"]' /></FilterTemplate>
         </PropertyColumn>
     </Columns>
     <PagerContent><FilterBar T="EmailNotification" Grid="_grid" /><MudDataGridPager T="EmailNotification" PageSizeOptions="new[] { 25, 50, 100, 500 }" /></PagerContent>
 </MudDataGrid>
+<ListStateKeeper T="EmailNotification" Grid="_grid" ListKey="emails" Ready="_items is not null" @bind-Search="_search" ValueFilters="ValueFilters" />
 
 @code {
+    /// <summary>Text each type-and-tick filter matches on (also used to rebuild saved filters).</summary>
+    private static readonly Dictionary<string, Func<EmailNotification, string?>> ValueFilters = new()
+    {
+        ["Credit Info"] = x => x.CreditInfo == null ? null : x.CreditInfo.BillSummaryNumber,
+        ["Subject"] = x => x.EmailSubject,
+        ["Recipient"] = x => x.RecipientEmail,
+        ["Sender"] = x => x.SenderEmail,
+        ["Status"] = x => x.Status == null ? "" : x.Status.ToString(),
+    };
+
     private MudDataGrid<EmailNotification>? _grid;
     private List<EmailNotification>? _items;
     private string? _search;
+    private HashSet<EmailNotification> _selected = new();
+
+    /// <summary>Exports the ticked rows, or every row the filters and search let through when none are ticked.</summary>
+    private async Task ExportAsync(string format)
+    {
+        if (_items is null) return;
+        var rows = FileDownload.ExportRows(_grid, _selected, _items);
+        var note = _selected.Count > 0 ? $"{rows.Count:N0} selected rows"
+            : rows.Count < _items.Count ? $"{rows.Count:N0} of {_items.Count:N0} rows (filtered)" : null;
+        var doc = ReportService.EmailListDocument(rows, note);
+        var name = $"Email Notification {DateTime.Today:yyyy-MM-dd}";
+        if (format == "xlsx") await FileDownload.SendAsync(JS, name + ".xlsx", FileDownload.Xlsx, ReportService.ToExcel(doc));
+        else await FileDownload.SendAsync(JS, name + ".pdf", "application/pdf", ReportService.ToPdf(doc));
+    }
 
     protected override async Task OnInitializedAsync()
     {

@@ -113,22 +113,7 @@
             return;
         }
 
-        var def = new ValueFilterDefinition<T> { Search = search, Title = Title, ColumnKey = Title };
-        if (values.Count > 0)
-        {
-            foreach (var v in values) def.Values.Add(v);
-            var set = def.Values;
-            def.FilterFunction = x => set.Contains((Value(x) ?? "").Trim());
-            var shown = values.OrderBy(v => v, StringComparer.OrdinalIgnoreCase).Select(v => v.Length == 0 ? "(Blank)" : v).ToList();
-            def.Label = shown.Count <= 2
-                ? $"{Title} is {string.Join(" or ", shown)}"
-                : $"{Title} is {shown[0]}, {shown[1]} or {shown.Count - 2} more";
-        }
-        else
-        {
-            def.FilterFunction = x => Value(x)?.Contains(search!, StringComparison.OrdinalIgnoreCase) == true;
-            def.Label = $"{Title} contains \"{search}\"";
-        }
+        var def = ValueFilterDefinition<T>.Create(Title, Value, values, search)!;
 
         var old = Mine().ToList();
         if (old.Count > 0) await Context.Actions.ClearFiltersAsync(old);

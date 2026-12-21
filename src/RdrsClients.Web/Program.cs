@@ -29,6 +29,7 @@ builder.Services.AddScoped<ContactService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<ListStateService>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
@@ -123,15 +124,6 @@ files.MapGet("/report/{kind}.{format}", async (ReportKind kind, string format, s
     return format == "xlsx"
         ? Results.File(ReportService.ToExcel(doc), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx")
         : Results.File(ReportService.ToPdf(doc), "application/pdf", enableRangeProcessing: false);
-});
-
-files.MapGet("/list/{list}.{format}", async (CreditList list, string format, CreditInfoService credits) =>
-{
-    var doc = ReportService.CreditListDocument(list, await credits.ListAsync(list));
-    var name = $"{CreditInfoService.Title(list)} {DateTime.Today:yyyy-MM-dd}";
-    return format == "xlsx"
-        ? Results.File(ReportService.ToExcel(doc), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", name + ".xlsx")
-        : Results.File(ReportService.ToPdf(doc), "application/pdf");
 });
 
 files.MapGet("/contact/{id:int}/letter.pdf", async (int id, ContactService contacts) =>

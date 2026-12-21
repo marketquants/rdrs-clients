@@ -22,13 +22,13 @@
         </MudButton>
     }
     <MudMenu Label="Export to" StartIcon="@Icons.Material.Outlined.Download" Size="Size.Small" Dense="true">
-        <MudMenuItem OnClick="@(() => OpenAsync("xlsx"))">Excel</MudMenuItem>
-        <MudMenuItem OnClick="@(() => OpenAsync("pdf"))">PDF</MudMenuItem>
+        <MudMenuItem OnClick="@(() => ExportAsync("xlsx"))">Excel</MudMenuItem>
+        <MudMenuItem OnClick="@(() => ExportAsync("pdf"))">PDF</MudMenuItem>
     </MudMenu>
 </MudStack>
 
 <MudDataGrid @ref="_grid" ShowColumnOptions="false" T="CreditInfo" Items="_items" Loading="_items is null" Dense="true" Hover="true" Striped="true"
-             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged"
+             FilterCaseSensitivity="DataGridFilterCaseSensitivity.CaseInsensitive" FilterChanged="StateHasChanged" SortChanged="@(_ => StateHasChanged())"
              FixedHeader="true" HorizontalScrollbar="true" Height="@ListLayout.GridHeight(_grid)" Class="list-grid"
              MultiSelection="true" @bind-SelectedItems="_selected" QuickFilter="QuickFilter"
              SortMode="SortMode.Multiple" Filterable="true" FilterMode="DataGridFilterMode.ColumnFilterMenu"
@@ -40,18 +40,18 @@
     <Columns>
         <SelectColumn T="CreditInfo" />
         <PropertyColumn Property="x => x.BillSummaryNumber" Title="Bill Summary Number">
-                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Bill Summary Number" Value="x => x.BillSummaryNumber" /></FilterTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Bill Summary Number" Value='@ValueFilters["Bill Summary Number"]' /></FilterTemplate>
             </PropertyColumn>
         <PropertyColumn Property="x => x.ContactName" Title="Contact Person" CellClass="wrap">
-                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Contact Person" Value="x => x.ContactName" /></FilterTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Contact Person" Value='@ValueFilters["Contact Person"]' /></FilterTemplate>
             </PropertyColumn>
         <PropertyColumn Property="x => x.CompanyName" Title="Company Name" CellClass="wrap">
-                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Company Name" Value="x => x.CompanyName" /></FilterTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Company Name" Value='@ValueFilters["Company Name"]' /></FilterTemplate>
             </PropertyColumn>
         @if (_list is CreditList.All or CreditList.Unpaid)
         {
             <PropertyColumn Property="x => x.PhoneNumber" Title="Phone Number">
-                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Phone Number" Value="x => x.PhoneNumber" /></FilterTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Phone Number" Value='@ValueFilters["Phone Number"]' /></FilterTemplate>
             </PropertyColumn>
             <PropertyColumn Property="x => x.BillSubmissionDate" Title="Bill Submission Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
             <PropertyColumn Property="x => x.TotalAmount" Title="Total Amount" Format="#,##0.00" CellClass="num" />
@@ -63,7 +63,7 @@
             <PropertyColumn Property="x => x.PaymentDate" Title="Payment Date" Format="dd-MMM-yyyy" CellClass="nowrap" />
             <PropertyColumn Property="x => x.PaymentType" Title="Payment Type">
                 <CellTemplate>@(context.Item.PaymentType is { } pt ? EnumText.Of(pt) : "")</CellTemplate>
-                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Payment Type" Value="@(x => x.PaymentType is { } pt ? EnumText.Of(pt) : "")" /></FilterTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Payment Type" Value='@ValueFilters["Payment Type"]' /></FilterTemplate>
             </PropertyColumn>
         }
         <PropertyColumn Property="x => x.GrandTotal" Title="Grand Total" Format="#,##0.00" CellClass="num" />
@@ -103,10 +103,10 @@
             <PropertyColumn Property="x => x.LastReminderSent" Title="Last Reminder Sent" Format="dd-MMM-yyyy" CellClass="nowrap" />
         }
         <PropertyColumn Property="x => x.BillNumbers" Title="Bill Numbers" CellClass="clip">
-                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Bill Numbers" Value="x => x.BillNumbers" /></FilterTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Bill Numbers" Value='@ValueFilters["Bill Numbers"]' /></FilterTemplate>
             </PropertyColumn>
         <PropertyColumn Property="x => x.NoteCustomer" Title="Note Customer" CellClass="clip">
-                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Note Customer" Value="x => x.NoteCustomer" /></FilterTemplate>
+                <FilterTemplate Context="fc"><ValueFilter T="CreditInfo" Context="fc" Title="Note Customer" Value='@ValueFilters["Note Customer"]' /></FilterTemplate>
             </PropertyColumn>
     </Columns>
     <PagerContent>
@@ -114,8 +114,21 @@
         <MudDataGridPager T="CreditInfo" PageSizeOptions="new[] { 25, 50, 100, 500 }" />
     </PagerContent>
 </MudDataGrid>
+<ListStateKeeper T="CreditInfo" Grid="_grid" ListKey="@($"credit:{_list}")" Ready="_items is not null" @bind-Search="_search" ValueFilters="ValueFilters" />
 
 @code {
+    /// <summary>Text each type-and-tick filter matches on (also used to rebuild saved filters).</summary>
+    private static readonly Dictionary<string, Func<CreditInfo, string?>> ValueFilters = new()
+    {
+        ["Bill Summary Number"] = x => x.BillSummaryNumber,
+        ["Contact Person"] = x => x.ContactName,
+        ["Company Name"] = x => x.CompanyName,
+        ["Phone Number"] = x => x.PhoneNumber,
+        ["Payment Type"] = x => x.PaymentType is { } pt ? EnumText.Of(pt) : "",
+        ["Bill Numbers"] = x => x.BillNumbers,
+        ["Note Customer"] = x => x.NoteCustomer,
+    };
+
     [Parameter] public string? Slug { get; set; }
 
     private MudDataGrid<CreditInfo>? _grid;
@@ -186,6 +199,18 @@
         finally { _sending = false; }
     }
 
-    private async Task OpenAsync(string format) =>
-        await JS.InvokeVoidAsync("rdrsOpen", $"files/list/{_list}.{format}");
+    /// <summary>Exports the ticked rows, or every row the filters and search let through when none are ticked.</summary>
+    private async Task ExportAsync(string format)
+    {
+        if (_items is null) return;
+        var rows = FileDownload.ExportRows(_grid, _selected, _items);
+        var doc = ReportService.CreditListDocument(_list, rows, ExportNote(rows.Count));
+        var name = $"{CreditInfoService.Title(_list)} {DateTime.Today:yyyy-MM-dd}";
+        if (format == "xlsx") await FileDownload.SendAsync(JS, name + ".xlsx", FileDownload.Xlsx, ReportService.ToExcel(doc));
+        else await FileDownload.SendAsync(JS, name + ".pdf", "application/pdf", ReportService.ToPdf(doc));
+    }
+
+    private string? ExportNote(int count) =>
+        _selected.Count > 0 ? $"{count:N0} selected rows"
+        : count < (_items?.Count ?? 0) ? $"{count:N0} of {_items!.Count:N0} rows (filtered)" : null;
 }
