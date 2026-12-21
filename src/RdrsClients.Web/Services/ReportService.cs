@@ -200,7 +200,9 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
             page.Size(PageSizes.A4.Landscape());
             page.Margin(72);
             page.DefaultTextStyle(x => x.FontSize(18).Bold().FontFamily("Lato", BengaliFont));
-            page.Content().Column(col =>
+            // Keep the block narrow (5 inches) so a long address wraps onto the next line
+            // instead of running to the paper's edge (customer feedback, 21-Dec-2026).
+            page.Content().AlignLeft().MaxWidth(360).Column(col =>
             {
                 col.Spacing(4);
                 col.Item().PaddingBottom(6).Text("To,");
@@ -256,7 +258,9 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
                 col.Item().AlignCenter().Text(r.Title).FontSize(14).Bold();
                 col.Item().PaddingBottom(6);
             });
-            page.Content().Column(col =>
+            // Keep the block narrow (5 inches) so a long address wraps onto the next line
+            // instead of running to the paper's edge (customer feedback, 21-Dec-2026).
+            page.Content().AlignLeft().MaxWidth(360).Column(col =>
             {
                 foreach (var s in r.Sections)
                 {
