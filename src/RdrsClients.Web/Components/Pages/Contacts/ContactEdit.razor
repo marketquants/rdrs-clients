@@ -79,10 +79,10 @@
         if (_c is null) Nav.NavigateTo("contacts");
     }
 
-    private async Task SaveAsync(bool close)
+    private async Task<bool> SaveAsync(bool close)
     {
         _errors = ContactService.Validate(_c!);
-        if (_errors.Count > 0) return;
+        if (_errors.Count > 0) return false;
         try
         {
             var saved = await Contacts.SaveAsync(_c!);
@@ -90,11 +90,13 @@
             if (close) Nav.NavigateTo("contacts");
             else if (Id != saved.Id) Nav.NavigateTo($"contacts/{saved.Id}", replace: true);
             else await OnParametersSetAsync();
+            return true;
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
         {
             _errors = ["Someone else changed this contact after you opened it. Reload the page and enter your changes again."];
         }
+        return false;
     }
 
     private async Task DeleteAsync()
@@ -104,5 +106,10 @@
         else Snackbar.Add("This contact has Credit Infos, so it cannot be deleted.", Severity.Warning);
     }
 
-    private async Task PrintLetterAsync() => await JS.InvokeVoidAsync("rdrsOpen", $"files/contact/{_c!.Id}/letter.pdf");
+    // Saves first, so the letter always shows what is on screen (including a new address).
+    private async Task PrintLetterAsync()
+    {
+        if (!await SaveAsync(false)) return;
+        await JS.InvokeVoidAsync("rdrsOpen", $"files/contact/{_c!.Id}/letter.pdf?v={DateTime.UtcNow.Ticks}");
+    }
 }
