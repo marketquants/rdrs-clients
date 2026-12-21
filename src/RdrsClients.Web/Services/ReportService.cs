@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
@@ -206,10 +207,38 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
             {
                 col.Spacing(4);
                 col.Item().PaddingBottom(6).Text("To,");
-                foreach (var l in lines) col.Item().Text(l);
+                foreach (var l in lines) col.Item().Text(NoWidow(l));
             });
         })).GeneratePdf();
     }
+
+    /// <summary>
+    /// Keeps a wrapped line tidy: it never ends with one word on its own (a "widow"),
+    /// and it never breaks inside "Dhaka-1212" or "R/A". The last two words are joined
+    /// with a non-breaking space, unless together they are too long for one line.
+    /// </summary>
+    internal static string NoWidow(string line)
+    {
+        line = Regex.Replace(line, @"\s+", " ").Trim();
+        // "Banani,Dhaka" -> "Banani, Dhaka", so the line can wrap at the comma.
+        line = Regex.Replace(line, @",(?=\p{L})", ", ");
+        // An invisible word joiner after "-" or "/" between characters stops a break there.
+        line = Regex.Replace(line, @"(?<=\S)([-/])(?=\S)", "$1\u2060");
+        var i = line.LastIndexOf(' ');
+        if (i <= 0) return line;
+        var j = line.LastIndexOf(' ', i - 1);
+        // Only join them when the pair clearly fits on one line (the block is 20em wide);
+        // otherwise a long pair would be cut in the middle of a word.
+        if (EstimateEm(line[(j + 1)..]) > 17) return line;
+        var tail = line[(j + 1)..i] + '\u00A0' + line[(i + 1)..];
+        tail = Regex.Replace(tail, @"([-/.,|])(?=.)", "$1\u2060");
+        return line[..(j + 1)] + tail;
+    }
+
+    /// <summary>Rough width of bold Lato text, in em.</summary>
+    private static double EstimateEm(string text) => text.Sum(ch =>
+        ch == '\u2060' ? 0 : char.IsWhiteSpace(ch) ? 0.25 : char.IsUpper(ch) ? 0.68
+        : char.IsLower(ch) ? 0.54 : char.IsDigit(ch) ? 0.58 : 0.35);
 
     private static object?[] Sum(ReportSection s, params int[] cols)
     {
