@@ -3,6 +3,7 @@
 @inject UserService Users
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject EmailService Email
 
 <PageTitle>Users - RDRS Clients</PageTitle>
 
@@ -71,7 +72,33 @@
     </Columns>
 </MudDataGrid>
 
+<MudPaper Outlined="true" Class="pa-4 mt-6" Style="max-width:640px">
+    <MudText Typo="Typo.h6">Email</MudText>
+    <MudText Typo="Typo.body2" Class="muted mb-2">
+        @(Email.IsConfigured ? "Email sending is set up. Send a test message to check it works." : "Email sending is not set up yet (Smtp section in appsettings.Production.json on the server).")
+    </MudText>
+    <MudStack Row="true" AlignItems="AlignItems.Center">
+        <MudTextField @bind-Value="_testTo" Immediate="true" Label="Send a test email to" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Email" />
+        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Outlined.Send" Disabled="@(_testing || string.IsNullOrWhiteSpace(_testTo))" OnClick="SendTestAsync">Send test email</MudButton>
+    </MudStack>
+    @if (_testResult is { } r)
+    {
+        <MudAlert Severity="@(r.Ok ? Severity.Success : Severity.Error)" Dense="true" Class="mt-2">@r.Message</MudAlert>
+    }
+</MudPaper>
+
 @code {
+    private string? _testTo;
+    private bool _testing;
+    private (bool Ok, string Message)? _testResult;
+
+    private async Task SendTestAsync()
+    {
+        _testing = true; _testResult = null;
+        try { _testResult = await Email.SendTestAsync(_testTo!); }
+        finally { _testing = false; }
+    }
+
     [CascadingParameter] private Task<AuthenticationState> Auth { get; set; } = default!;
     private List<AppUser>? _users;
     private Guid? _me;
