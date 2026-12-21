@@ -195,6 +195,37 @@ public class EmailService(IDbContextFactory<RdrsDbContext> dbf, IOptionsMonitor<
         return results;
     }
 
+    /// <summary>
+    /// Sends a short test message to one address (ignores RedirectAllTo), so administrators can check the
+    /// mail settings without emailing a client. Returns the server's error text when it fails.
+    /// </summary>
+    public async Task<(bool Ok, string Message)> SendTestAsync(string to)
+    {
+        var o = smtp.CurrentValue;
+        if (!o.IsConfigured) return (false, "Email is not set up yet: the Smtp section in appsettings.Production.json is empty.");
+        try
+        {
+            var msg = new MimeMessage();
+            msg.From.Add(new MailboxAddress(o.FromName, o.FromAddress!));
+            msg.To.Add(MailboxAddress.Parse(to.Trim()));
+            msg.Subject = "RDRS Clients test email";
+            msg.Body = new BodyBuilder
+            {
+                HtmlBody = $"<p>This is a test email from RDRS Clients.</p><p>If you can read this, sending through <b>{System.Net.WebUtility.HtmlEncode(o.Host)}</b> " +
+                           $"from <b>{System.Net.WebUtility.HtmlEncode(o.FromAddress)}</b> works.</p><p>Sent {DateTime.Now:dd-MMM-yyyy hh:mm tt}.</p>",
+            }.ToMessageBody();
+            using var client = await ConnectAsync(o);
+            await client.SendAsync(msg);
+            await client.DisconnectAsync(true);
+            return (true, $"Test email sent to {to.Trim()} from {o.FromAddress}.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Test email failed");
+            return (false, ex.Message);
+        }
+    }
+
     private static async Task<SmtpClient> ConnectAsync(SmtpOptions o)
     {
         var client = new SmtpClient();
