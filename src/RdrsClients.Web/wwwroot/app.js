@@ -6,3 +6,15 @@ window.rdrsSetTheme = (mode) => {
     document.cookie = `rdrs-theme=${mode}; path=/; max-age=31536000; samesite=lax`;
     document.documentElement.classList.toggle('dark', mode === 'dark');
 };
+
+// Receives a file built on the server (list exports). PDFs open in a new tab; others download.
+window.rdrsDownload = async (fileName, contentType, streamRef, open) => {
+    const buf = await streamRef.arrayBuffer();
+    const url = URL.createObjectURL(new Blob([buf], { type: contentType }));
+    if (!open || !window.open(url, '_blank')) {
+        const a = document.createElement('a');
+        a.href = url; a.download = fileName;
+        document.body.appendChild(a); a.click(); a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+};

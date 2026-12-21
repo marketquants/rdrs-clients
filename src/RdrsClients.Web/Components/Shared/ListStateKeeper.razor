@@ -1,0 +1,64 @@
+@typeparam T
+@using Microsoft.AspNetCore.Components.Authorization
+@inject ListStateService Store
+@inject AuthenticationStateProvider Auth
+@*
+    Remembers the grid's filters, search text and sorting for the signed-in user, per list,
+    and puts them back when the user comes back to the list. Renders nothing.
+*@
+
+@code {
+    [Parameter, EditorRequired] public MudDataGrid<T>? Grid { get; set; }
+    [Parameter, EditorRequired] public string ListKey { get; set; } = "";
+    /// <summary>True once the grid has its rows (restoring waits for this).</summary>
+    [Parameter] public bool Ready { get; set; }
+    [Parameter] public string? Search { get; set; }
+    [Parameter] public EventCallback<string?> SearchChanged { get; set; }
+    /// <summary>Column title → the text the type-and-tick filter uses, so saved filters can be rebuilt.</summary>
+    [Parameter, EditorRequired] public IReadOnlyDictionary<string, Func<T, string?>> ValueFilters { get; set; } = default!;
+
+    private string? _key;
+    private bool _restored, _busy;
+    private string? _lastJson;
+    private Guid? _userId;
+
+    protected override void OnParametersSet()
+    {
+        if (_key != ListKey)
+        {
+            _key = ListKey;
+            _restored = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_busy || Grid is null || !Ready) return;
+        _busy = true;
+        try
+        {
+            _userId ??= UserService.UserId((await Auth.GetAuthenticationStateAsync()).User);
+            if (_userId is not { } user) return;
+
+            if (!_restored)
+            {
+                var key = ListKey;
+                if (Grid.RenderedColumns.Count == 0) return;
+                var saved = ListStateCodec.Deserialize(await Store.GetAsync(user, key));
+                if (key != ListKey) return;
+                await ListStateCodec.ApplyAsync(Grid, saved ?? new SavedListState(null, [], []), ValueFilters);
+                var search = saved?.Search;
+                if (search != Search) await SearchChanged.InvokeAsync(search);
+                _restored = true;
+                _lastJson = ListStateCodec.Serialize(ListStateCodec.Capture(Grid, search));
+                return;
+            }
+
+            var json = ListStateCodec.Serialize(ListStateCodec.Capture(Grid, Search));
+            if (json == _lastJson) return;
+            _lastJson = json;
+            await Store.SaveAsync(user, ListKey, json);
+        }
+        finally { _busy = false; }
+    }
+}

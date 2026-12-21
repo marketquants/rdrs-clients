@@ -351,9 +351,11 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
 
     // ---- List exports ("Export to" on the lists) ----
 
-    public static ReportDocument CreditListDocument(CreditList list, IEnumerable<CreditInfo> items)
+    private static string WithNote(string? note) => note is null ? OrgName : $"{OrgName} - {note}";
+
+    public static ReportDocument CreditListDocument(CreditList list, IEnumerable<CreditInfo> items, string? note = null)
     {
-        var doc = new ReportDocument { Title = CreditInfoService.Title(list), Subtitle = OrgName };
+        var doc = new ReportDocument { Title = CreditInfoService.Title(list), Subtitle = WithNote(note) };
         var s = new ReportSection
         {
             Columns = [new("Bill Summary No.", 1.1f), new("Contact Person", 1.6f), new("Company Name", 1.8f), new("Phone", 1f), new("Bill Submission", 1f),
@@ -365,6 +367,33 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
             s.Rows.Add([c.BillSummaryNumber, c.ContactName, c.CompanyName, c.PhoneNumber, c.BillSubmissionDate, c.BillNumbers,
                 c.TotalAmount, c.TotalVAT, c.GrandTotal, c.IsPaid ? c.SettleDate : null, c.PaymentDate,
                 c.IsPaid ? EnumText.Of(c.PaymentType!.Value) : "", c.PaidAmount ?? 0, c.TotalDeductedVATAmount, c.EffectiveDeductedTax, c.NoteCustomer]);
+        doc.Sections.Add(s);
+        return doc;
+    }
+
+    public static ReportDocument ContactListDocument(IEnumerable<Contact> items, string? note = null)
+    {
+        var doc = new ReportDocument { Title = "Contacts", Subtitle = WithNote(note) };
+        var s = new ReportSection
+        {
+            Columns = [new("Name", 1.4f), new("Designation", 1.3f), new("Company Name", 1.8f), new("Phone", 1f), new("Email", 1.8f),
+                new("Address", 2f), new("Communication Reason", 1.4f), new("Responsible Person", 1.1f)],
+        };
+        foreach (var c in items)
+            s.Rows.Add([c.Name, c.Designation, c.CompanyName, c.Phone, c.Email, c.Address, c.CommunicationReason, c.ResponsiblePerson]);
+        doc.Sections.Add(s);
+        return doc;
+    }
+
+    public static ReportDocument EmailListDocument(IEnumerable<EmailNotification> items, string? note = null)
+    {
+        var doc = new ReportDocument { Title = "Email Notification", Subtitle = WithNote(note) };
+        var s = new ReportSection
+        {
+            Columns = [new("Credit Info", 1.1f), new("Subject", 2.6f), new("Send Date", 1.2f), new("Recipient", 1.8f), new("Sender", 1.4f), new("Status", 0.7f)],
+        };
+        foreach (var e in items)
+            s.Rows.Add([e.CreditInfo?.BillSummaryNumber, e.EmailSubject, e.SendDate?.ToString("dd-MMM-yyyy hh:mm tt"), e.RecipientEmail, e.SenderEmail, e.Status?.ToString()]);
         doc.Sections.Add(s);
         return doc;
     }
