@@ -42,7 +42,7 @@
         <MudItem xs="12" sm="6"><MudTextField @bind-Value="_c.CompanyName" Label="Company Name *" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
         <MudItem xs="12" sm="3"><MudTextField @bind-Value="_c.Phone" Label="Phone" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
         <MudItem xs="12" sm="3"><MudTextField @bind-Value="_c.Email" Label="Email (separate several with ;)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-        <MudItem xs="12"><MudTextField @bind-Value="_c.Address" Label="Address" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+        <MudItem xs="12"><MudTextField @bind-Value="_c.Address" Label="Address" Lines="3" AutoGrow="true" MaxLines="8" Variant="Variant.Outlined" Margin="Margin.Dense" HelperText="Press Enter to start a new line. The letter keeps the same line breaks." /></MudItem>
         <MudItem xs="12" sm="4"><MudTextField @bind-Value="_c.CommunicationReason" Label="Communication Reason" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
         <MudItem xs="12" sm="4"><MudTextField @bind-Value="_c.ResponsiblePerson" Label="Responsible Person" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
         <MudItem xs="12" sm="4"><MudTextField @bind-Value="_c.OtherInfo" Label="Other Info" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>

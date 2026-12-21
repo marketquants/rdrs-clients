@@ -187,7 +187,11 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
     /// <summary>Address lines for the contact letter, in the old report's order.</summary>
     public static List<string> ContactLetterLines(Contact c) =>
         new[] { c.Name, c.Designation, c.CompanyName, c.Address, c.Email, c.Phone }
-            .Where(l => !string.IsNullOrWhiteSpace(l)).Select(l => l!.Trim()).ToList();
+            .Where(l => !string.IsNullOrWhiteSpace(l))
+            // A multi-line address keeps its own line breaks on the letter.
+            .SelectMany(l => l!.Split('\n'))
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0).ToList();
 
     /// <summary>
     /// Contact letter, laid out like the old XAF "Contact Details" report: A4 landscape,
