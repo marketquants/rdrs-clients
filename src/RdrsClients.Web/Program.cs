@@ -115,7 +115,13 @@ app.MapPost("/account/logout", async (HttpContext http) =>
 });
 
 // ---- File downloads (reports and list exports) ----
-var files = app.MapGroup("/files").RequireAuthorization();
+var files = app.MapGroup("/files").RequireAuthorization()
+    // Never let the browser or Cloudflare keep an old copy of a letter or report.
+    .AddEndpointFilter(async (ctx, next) =>
+    {
+        ctx.HttpContext.Response.Headers.CacheControl = "no-store, private";
+        return await next(ctx);
+    });
 
 files.MapGet("/report/{kind}.{format}", async (ReportKind kind, string format, string month, ReportService reports) =>
 {

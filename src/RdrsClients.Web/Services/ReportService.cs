@@ -183,15 +183,17 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
         return doc;
     }
 
-    /// <summary>Old layout "Contact Details": a "To," address block for a letter.</summary>
-    /// <summary>Address lines for the contact letter, in the old report's order.</summary>
-    public static List<string> ContactLetterLines(Contact c) =>
+    /// <summary>
+    /// Address lines for the contact letter, in the old report's order. AsTyped marks the
+    /// lines of a field typed on several lines: they print exactly as typed.
+    /// </summary>
+    public static List<(string Text, bool AsTyped)> ContactLetterLines(Contact c) =>
         new[] { c.Name, c.Designation, c.CompanyName, c.Address, c.Email, c.Phone }
             .Where(l => !string.IsNullOrWhiteSpace(l))
-            // A multi-line address keeps its own line breaks on the letter.
-            .SelectMany(l => l!.Split('\n'))
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0).ToList();
+            .SelectMany(l => l!.Contains('\n')
+                ? l.Split('\n').Select(x => (Text: x.Trim(), AsTyped: true))
+                : [(Text: l.Trim(), AsTyped: false)])
+            .Where(l => l.Text.Length > 0).ToList();
 
     /// <summary>
     /// Contact letter, laid out like the old XAF "Contact Details" report: A4 landscape,
@@ -205,13 +207,19 @@ public class ReportService(IDbContextFactory<RdrsDbContext> dbf)
             page.Size(PageSizes.A4.Landscape());
             page.Margin(72);
             page.DefaultTextStyle(x => x.FontSize(18).Bold().FontFamily("Lato", BengaliFont));
-            // Keep the block narrow (5 inches) so a long address wraps onto the next line
-            // instead of running to the paper's edge (customer feedback, 21-Dec-2026).
-            page.Content().AlignLeft().MaxWidth(360).Column(col =>
+            page.Content().AlignLeft().Column(col =>
             {
                 col.Spacing(4);
                 col.Item().PaddingBottom(6).Text("To,");
-                foreach (var l in lines) col.Item().Text(NoWidow(l));
+                foreach (var (text, asTyped) in lines)
+                {
+                    if (asTyped)
+                        col.Item().Text(text); // typed on its own line: print it as it is
+                    else
+                        // Keep a long single line to 5 inches so it wraps instead of running
+                        // to the paper's edge (customer feedback, 21-Dec-2026).
+                        col.Item().MaxWidth(360).Text(NoWidow(text));
+                }
             });
         })).GeneratePdf();
     }
